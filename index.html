@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-NZ">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#15191b">
+    <meta name="description" content="Auckland life, made easier. Compare groceries, find trusted local help, and settle into your new city.">
+    <title>Auckland Life — Make the most of your everyday</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="#home" aria-label="Auckland Life home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>Auckland<span class="brand-accent">Life</span></span>
+      </a>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a href="#save" data-nav="save">Save</a>
+        <a href="#fix" data-nav="fix">Fix</a>
+        <a href="#settle" data-nav="settle">Settle</a>
+      </nav>
+      <div class="header-actions">
+        <button class="text-button sign-in" type="button" data-action="sign-in">Sign in</button>
+        <button class="button button-dark header-cta" type="button" data-action="list-service">List your service <span aria-hidden="true">↗</span></button>
+        <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span>
+        </button>
+      </div>
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a href="#save">Save <span>01</span></a>
+        <a href="#fix">Fix <span>02</span></a>
+        <a href="#settle">Settle <span>03</span></a>
+        <button type="button" data-action="sign-in">Sign in <span>↗</span></button>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div id="app"></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <a class="brand brand-footer" href="#home" aria-label="Auckland Life home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span>Auckland<span class="brand-accent">Life</span></span>
+        </a>
+        <p>Good things happen when<br>everyday life gets easier.</p>
+        <div class="footer-links">
+          <a href="#save">Save</a><a href="#fix">Fix</a><a href="#settle">Settle</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>Made for life in Tāmaki Makaurau.</span>
+        <span>© 2026 Auckland Life</span>
+        <a href="mailto:hello@aucklandlife.nz">Say hello <span aria-hidden="true">↗</span></a>
+      </div>
+    </footer>
+
+    <div id="modal-root"></div>
+    <div class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
