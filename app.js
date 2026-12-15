@@ -2,18 +2,76 @@ const app = document.querySelector('#app');
 const modalRoot = document.querySelector('#modal-root');
 const toast = document.querySelector('.toast');
 const navLinks = [...document.querySelectorAll('.desktop-nav a')];
+const siteHeader = document.querySelector('.site-header');
+const customCursor = document.querySelector('.custom-cursor');
+let revealObserver;
+
+window.addEventListener('scroll', () => {
+  siteHeader.classList.toggle('is-scrolled', window.scrollY > 24);
+}, { passive: true });
+
+if (customCursor && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.body.classList.add('has-custom-cursor');
+  document.addEventListener('pointermove', event => {
+    customCursor.style.left = `${event.clientX}px`;
+    customCursor.style.top = `${event.clientY}px`;
+  }, { passive: true });
+  document.addEventListener('pointerover', event => {
+    customCursor.classList.toggle('is-hovering', Boolean(event.target.closest('a, button, input, select, [role="button"]')));
+  });
+}
 
 const products = [
-  { name: 'Standard milk, 2L', category: 'Dairy', icon: '🥛', pak: 4.65, wool: 5.10, newworld: 5.29, deal: 'Weekly essential' },
-  { name: 'Free range eggs, 12', category: 'Dairy', icon: '🥚', pak: 8.49, wool: 9.20, newworld: 9.49, deal: 'Save 70c' },
-  { name: 'White sandwich bread', category: 'Bakery', icon: '🍞', pak: 2.19, wool: 2.50, newworld: 2.69, deal: 'Everyday low' },
-  { name: 'Chicken breast, 1kg', category: 'Meat', icon: '🍗', pak: 13.99, wool: 15.99, newworld: 16.49, deal: 'Best price' },
-  { name: 'Jasmine rice, 1kg', category: 'Pantry', icon: '🍚', pak: 3.99, wool: 4.50, newworld: 4.79, deal: 'Save 51c' },
-  { name: 'Bananas, 1kg', category: 'Produce', icon: '🍌', pak: 3.49, wool: 3.99, newworld: 4.29, deal: 'In season' },
-  { name: 'Butter, 500g', category: 'Dairy', icon: '🧈', pak: 6.99, wool: 7.50, newworld: 7.99, deal: 'Weekly essential' },
-  { name: 'Pasta, 500g', category: 'Pantry', icon: '🍝', pak: 1.89, wool: 2.20, newworld: 2.39, deal: 'Pantry pick' },
-  { name: 'Avocados, each', category: 'Produce', icon: '🥑', pak: 1.99, wool: 2.49, newworld: 2.69, deal: 'Seasonal pick' },
-  { name: 'Rolled oats, 1kg', category: 'Pantry', icon: '🥣', pak: 3.79, wool: 4.20, newworld: 4.49, deal: 'Breakfast staple' }
+  { name: 'Milk 2L', category: 'Dairy & Eggs', icon: '🥛', pak: 4.65, wool: 5.10, newworld: 5.29 },
+  { name: 'Milk 3L', category: 'Dairy & Eggs', icon: '🥛', pak: 6.45, wool: 6.99, newworld: 7.19 },
+  { name: 'Butter 500g', category: 'Dairy & Eggs', icon: '🧈', pak: 6.99, wool: 7.50, newworld: 7.99 },
+  { name: 'Cheese block 1kg (Edam / Colby)', category: 'Dairy & Eggs', icon: '🧀', pak: 12.99, wool: 14.49, newworld: 15.49 },
+  { name: 'Eggs 12-pack', category: 'Dairy & Eggs', icon: '🥚', pak: 8.49, wool: 9.20, newworld: 9.49 },
+  { name: 'Yoghurt 1kg', category: 'Dairy & Eggs', icon: '🥣', pak: 5.99, wool: 6.49, newworld: 6.99 },
+  { name: 'Cream 500ml', category: 'Dairy & Eggs', icon: '🥛', pak: 4.29, wool: 4.79, newworld: 4.99 },
+  { name: 'Chicken breast 1kg', category: 'Meat & Protein', icon: '🍗', pak: 13.99, wool: 15.99, newworld: 16.49 },
+  { name: 'Chicken thighs 1kg', category: 'Meat & Protein', icon: '🍗', pak: 11.99, wool: 13.49, newworld: 13.99 },
+  { name: 'Mince beef 500g', category: 'Meat & Protein', icon: '🥩', pak: 9.49, wool: 10.49, newworld: 10.99 },
+  { name: 'Sausages 1kg', category: 'Meat & Protein', icon: '🌭', pak: 8.99, wool: 10.49, newworld: 11.49 },
+  { name: 'Bacon 500g', category: 'Meat & Protein', icon: '🥓', pak: 9.99, wool: 11.49, newworld: 11.99 },
+  { name: 'Salmon fillets 500g', category: 'Meat & Protein', icon: '🐟', pak: 16.99, wool: 19.99, newworld: 21.99 },
+  { name: 'Tofu 300g', category: 'Meat & Protein', icon: '🍱', pak: 3.99, wool: 4.49, newworld: 4.99 },
+  { name: 'White bread loaf', category: 'Bread & Pantry', icon: '🍞', pak: 2.19, wool: 2.50, newworld: 2.69 },
+  { name: 'Wholemeal bread loaf', category: 'Bread & Pantry', icon: '🍞', pak: 2.50, wool: 2.80, newworld: 2.99 },
+  { name: 'Rice 5kg', category: 'Bread & Pantry', icon: '🍚', pak: 14.99, wool: 17.99, newworld: 19.99 },
+  { name: 'Pasta 500g', category: 'Bread & Pantry', icon: '🍝', pak: 1.89, wool: 2.20, newworld: 2.39 },
+  { name: 'Pasta sauce jar', category: 'Bread & Pantry', icon: '🍅', pak: 2.49, wool: 2.99, newworld: 3.49 },
+  { name: 'Canned tomatoes 400g', category: 'Bread & Pantry', icon: '🥫', pak: 1.29, wool: 1.50, newworld: 1.69 },
+  { name: 'Baked beans 420g', category: 'Bread & Pantry', icon: '🥫', pak: 1.59, wool: 1.90, newworld: 1.99 },
+  { name: 'Cooking oil 1L', category: 'Bread & Pantry', icon: '🫒', pak: 6.99, wool: 7.99, newworld: 8.49 },
+  { name: 'Flour 1.5kg', category: 'Bread & Pantry', icon: '🌾', pak: 3.49, wool: 3.99, newworld: 4.29 },
+  { name: 'Sugar 1.5kg', category: 'Bread & Pantry', icon: '🍚', pak: 3.29, wool: 3.69, newworld: 3.99 },
+  { name: 'Bananas 1kg', category: 'Fruit & Veg', icon: '🍌', pak: 3.49, wool: 3.99, newworld: 4.29 },
+  { name: 'Apples 1kg', category: 'Fruit & Veg', icon: '🍎', pak: 4.99, wool: 5.49, newworld: 5.99 },
+  { name: 'Oranges 1kg', category: 'Fruit & Veg', icon: '🍊', pak: 4.99, wool: 5.49, newworld: 5.99 },
+  { name: 'Potatoes 5kg', category: 'Fruit & Veg', icon: '🥔', pak: 9.99, wool: 11.99, newworld: 12.99 },
+  { name: 'Onions 2kg', category: 'Fruit & Veg', icon: '🧅', pak: 4.49, wool: 5.49, newworld: 5.99 },
+  { name: 'Carrots 1kg', category: 'Fruit & Veg', icon: '🥕', pak: 2.49, wool: 2.99, newworld: 3.29 },
+  { name: 'Broccoli 1 head', category: 'Fruit & Veg', icon: '🥦', pak: 2.49, wool: 2.99, newworld: 3.49 },
+  { name: 'Lettuce / salad mix', category: 'Fruit & Veg', icon: '🥬', pak: 3.99, wool: 4.49, newworld: 4.99 },
+  { name: 'Tomatoes 500g', category: 'Fruit & Veg', icon: '🍅', pak: 4.49, wool: 4.99, newworld: 5.49 },
+  { name: 'Avocado 1x', category: 'Fruit & Veg', icon: '🥑', pak: 1.99, wool: 2.49, newworld: 2.69 },
+  { name: 'Kumara 1kg', category: 'Fruit & Veg', icon: '🍠', pak: 4.99, wool: 5.99, newworld: 6.49 },
+  { name: 'Frozen mixed veg 1kg', category: 'Freezer & Snacks', icon: '🫛', pak: 3.99, wool: 4.79, newworld: 4.99 },
+  { name: 'Frozen chips 1kg', category: 'Freezer & Snacks', icon: '🍟', pak: 3.99, wool: 4.49, newworld: 4.99 },
+  { name: 'Ice cream 2L', category: 'Freezer & Snacks', icon: '🍦', pak: 6.99, wool: 8.49, newworld: 8.99 },
+  { name: 'Biscuits (Tim Tam / Toffee Pop)', category: 'Freezer & Snacks', icon: '🍪', pak: 4.49, wool: 4.99, newworld: 5.49 },
+  { name: 'Chips 150g', category: 'Freezer & Snacks', icon: '🥔', pak: 2.99, wool: 3.49, newworld: 3.69 },
+  { name: 'Toilet paper 12-pack', category: 'Household & Basics', icon: '🧻', pak: 9.99, wool: 11.49, newworld: 12.99 },
+  { name: 'Laundry powder 2kg', category: 'Household & Basics', icon: '🧺', pak: 15.99, wool: 18.99, newworld: 19.99 },
+  { name: 'Dishwashing liquid', category: 'Household & Basics', icon: '🧴', pak: 3.99, wool: 4.49, newworld: 4.99 },
+  { name: 'Milk powder / Milo / coffee 200g', category: 'Household & Basics', icon: '☕', pak: 8.99, wool: 10.49, newworld: 11.99 },
+  { name: 'Tea bags 100-pack', category: 'Household & Basics', icon: '🫖', pak: 5.99, wool: 6.99, newworld: 7.49 },
+  { name: 'Baby wipes / nappies (optional)', category: 'Household & Basics', icon: '🧸', pak: 8.99, wool: 10.49, newworld: 11.99 },
+  { name: 'Dog food 3kg', category: 'Household & Basics', icon: '🐕', pak: 11.99, wool: 13.99, newworld: 15.99 },
+  { name: 'Noodles 5-pack', category: 'Household & Basics', icon: '🍜', pak: 2.49, wool: 2.99, newworld: 3.49 },
+  { name: 'Peanut butter 1kg', category: 'Household & Basics', icon: '🥜', pak: 6.99, wool: 7.99, newworld: 8.49 },
+  { name: 'Jam / honey 500g', category: 'Household & Basics', icon: '🍯', pak: 4.99, wool: 5.99, newworld: 6.99 }
 ];
 
 const providers = [
@@ -44,9 +102,9 @@ const checklistItems = [
 ];
 
 const basketPresets = {
-  student: { label: 'Student staples', items: [0, 2, 4, 5, 7, 9] },
-  family: { label: 'Family of four', items: products.map((_, index) => index) },
-  keto: { label: 'Keto basket', items: [0, 1, 3, 6, 8] }
+  student: { label: 'Student Basket · $75 weekly guide', items: [0, 4, 14, 16, 20, 24, 29, 47, 48] },
+  family: { label: 'Standard Family Basket · $180 guide · 50 items', items: products.map((_, index) => index) },
+  keto: { label: 'Keto Basket', items: [0, 2, 3, 7, 8, 9, 12, 13, 30, 31, 33] }
 };
 
 function money(value) { return `$${value.toFixed(2)}`; }
@@ -65,7 +123,13 @@ function basketSummary(key) {
   return `<div class="basket-summary"><span>${basketPresets[key].items.length} items · demo price comparison</span><div><strong>Pak'nSave ${money(totals.pak)}</strong><strong>Woolworths ${money(totals.wool)}</strong><strong>New World ${money(totals.newworld)}</strong></div></div>`;
 }
 function getPath() { return location.hash.replace('#', '') || 'home'; }
-function navigate(path) { location.hash = path; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function navigate(path) {
+  location.hash = path;
+  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function scrollToElement(element) {
+  element.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 function svgIcon(name) {
   const icons = {
     basket: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 19h32l-3 22H11L8 19Z"/><path d="m16 19 8-12 8 12M18 25v10m12-10v10"/></svg>',
@@ -78,62 +142,83 @@ function svgIcon(name) {
 
 function homePage() {
   return `<section class="home-hero">
+    <div class="contour-art" aria-hidden="true"><svg viewBox="0 0 1200 700" fill="none" preserveAspectRatio="xMidYMid slice">
+      <path pathLength="1" d="M75 98c52-62 137-58 187-22 39 28 20 86 66 111 57 31 122-11 164 30 39 38 11 88 47 127 43 47 131 15 153 72 22 58-54 93-47 152 6 62 81 83 126 116 49 37 66 114 29 164-39 52-126 31-162 85-37 55 3 143-44 184-48 43-121 2-172 35-45 30-52 103-101 127-57 28-132-7-150-70-18-62 20-142-12-198-31-54-116-59-140-116-23-54 29-109 19-167-11-59-89-79-97-139-9-56 46-105 36-161-9-53-52-93-57-145-5-49 14-99 52-130Z" stroke="#dedbd3" stroke-width="1.3"/>
+      <path pathLength="1" d="M292 50c44 38 18 105 57 141 41 37 108 7 151 43 47 40 25 109 64 155 37 43 104 55 120 108 15 51-32 108-16 159 19 61 103 77 129 135 26 57-6 133-58 169-51 37-121 38-169 77-50 40-71 111-126 145-56 34-132 28-178-17-42-42-49-107-84-159-36-57-102-102-109-169-6-61 41-121 34-183-9-67-74-117-62-183 11-62 89-97 105-158 14-52-15-111 9-157 20-37 71-55 117-42Z" stroke="#e4e0d9" stroke-width="1.2"/>
+      <path pathLength="1" d="M746 61c49-24 117-20 158 16 40 37 32 102 64 148 41 57 129 68 157 132 26 59 3 137-48 174-47 35-119 34-157 79-43 52-25 134-63 190-36 53-109 79-171 59-64-21-103-89-166-119-55-26-129-19-172-63-44-45-37-126 9-169 38-36 103-49 120-96 16-49-15-118 20-161 37-44 112-28 156-66 39-35 42-94 90-124Z" stroke="#e1ded6" stroke-width="1.2"/>
+    </svg></div>
     <div class="home-hero-inner">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> Tāmaki Makaurau · 36°50′S</div>
-        <h1>Life in Auckland.<br><em>On your terms.</em></h1>
-        <p>Make the everyday feel easier. Find a better shop, a good local, or your next step in a new city.</p>
-        <div class="hero-actions"><a class="button button-orange" href="#save">Explore Auckland Life <span aria-hidden="true">↗</span></a><span class="hero-note">A local guide to living well.</span></div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> My Auckland · Made for everyday life</div>
+        <h1><span class="hero-line">Living in Auckland</span><span class="hero-line"><em>shouldn’t be this hard.</em></span></h1>
+        <p>Compare grocery prices, book trusted local help, and get settled — all in one place.</p>
+        <div class="hero-actions">
+          <a class="button button-orange" href="#save">Compare Groceries <span aria-hidden="true">↗</span></a>
+          <a class="button button-light" href="#fix">Find Help <span aria-hidden="true">↗</span></a>
+          <a class="hero-text-link" href="#settle">New to NZ? Start Here <span aria-hidden="true">→</span></a>
+        </div>
       </div>
       <a class="hero-scroll" href="#discover"><span>SCROLL TO DISCOVER</span><i aria-hidden="true"></i></a>
-      <div class="hero-caption"><span>AUCKLAND, NEW ZEALAND</span><span>36°50′S &nbsp; 174°45′E</span></div>
+      <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span></div>
     </div>
   </section>
   <div class="search-wrap" id="discover">
     <form class="search-panel" id="global-search">
-      <label class="search-field">${svgIcon('search')}<input name="query" type="search" placeholder="What do you need today?" aria-label="Search Auckland Life"></label>
+      <label class="search-field">${svgIcon('search')}<input name="query" type="search" placeholder="What do you need today?" aria-label="Search My Auckland"></label>
       <div class="search-location"><span>⌖</span> Auckland, NZ</div>
       <button class="button button-orange" type="submit">Find it <span aria-hidden="true">→</span></button>
     </form>
     <div class="search-hint"><span>TRY &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span><span>LOCAL KNOW-HOW, ALL IN ONE PLACE</span></div>
   </div>
+  <div class="city-ticker" aria-label="Save well, find local help, and settle into Auckland">
+    <div class="ticker-track" aria-hidden="true"><span>SAVE WELL</span><i>✳</i><span>FIND GOOD PEOPLE</span><i>✳</i><span>SETTLE IN</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i><span>SAVE WELL</span><i>✳</i><span>FIND GOOD PEOPLE</span><i>✳</i><span>SETTLE IN</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i></div>
+  </div>
   <section class="section-wrap intro-section">
-    <div class="section-head"><div><div class="section-kicker">One city · Three essentials</div><h2>The everyday,<br><em>well considered.</em></h2></div><p>Thoughtful tools for the things that make Auckland feel like home — from the weekly shop to your very first day.</p></div>
+    <div class="section-head"><div><div class="section-kicker">One city · Three essentials</div><h2>Everyday Auckland,<br><em>made easier.</em></h2></div><p>Useful tools for wherever you are in your Auckland story — new in town or finding a smarter way to do the weekly shop.</p></div>
   </section>
   <section class="section-wrap directory-section">
-    <div class="section-head"><div><div class="section-kicker">Auckland Life / The collection</div><h2>Find your footing.</h2></div><p>Three good places to start, wherever life in Auckland finds you.</p></div>
+    <div class="section-head"><div><div class="section-kicker">Save · Fix · Settle</div><h2>Pick what you need.</h2></div><p>Three good places to start, wherever life in Auckland finds you.</p></div>
     <div class="directory-grid">
-      <a class="directory-card" href="#save"><span class="card-number">01 / SAVE</span><span class="card-icon">${svgIcon('basket')}</span><h3>Spend well.<br>Live more.</h3><p>Compare the weekly shop and find the good deals around town.</p><span class="card-link">Explore grocery savings <span>↗</span></span></a>
-      <a class="directory-card" href="#fix"><span class="card-number">02 / FIX</span><span class="card-icon">${svgIcon('tools')}</span><h3>Good people.<br>Good work.</h3><p>Find trusted local help for the home you’re making your own.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
-      <a class="directory-card" href="#settle"><span class="card-number">03 / SETTLE</span><span class="card-icon">${svgIcon('home')}</span><h3>Arrive well.<br>Belong sooner.</h3><p>Friendly, practical guides for your first days and beyond.</p><span class="card-link">Explore the newcomer hub <span>↗</span></span></a>
+      <a class="directory-card" href="#save"><span class="card-number">01 / SAVE</span><span class="card-icon">${svgIcon('basket')}</span><h3>SAVE - Grocery<br>Compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
+      <a class="directory-card" href="#fix"><span class="card-number">02 / FIX</span><span class="card-icon">${svgIcon('tools')}</span><h3>FIX - Local<br>Services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
+      <a class="directory-card" href="#settle"><span class="card-number">03 / SETTLE</span><span class="card-icon">${svgIcon('home')}</span><h3>SETTLE - Newcomer<br>Hub</h3><p>Just landed? Your first 14 days in Auckland, step-by-step.</p><p class="card-detail">IRD, bank, AT HOP, flatting, jobs — sorted.</p><span class="card-link">Start your arrival checklist <span>↗</span></span></a>
     </div>
+    <p class="savings-note">*Savings vary with your basket and current store prices. Sample prices in this prototype are illustrative, not live supermarket pricing.</p>
+  </section>
+  <section class="trust-strip" aria-label="Our commitments">
+    <div><span class="trust-icon">✓</span><strong>100% Free for Users</strong></div>
+    <span class="trust-divider" aria-hidden="true"></span>
+    <div><span class="trust-icon">⌖</span><strong>Auckland-Based</strong></div>
+    <span class="trust-divider" aria-hidden="true"></span>
+    <div><span class="trust-icon">⌂</span><strong>Verified Providers Only</strong></div>
+    <p>Provider cards shown are sample profiles; checks are required before real listings or bookings.</p>
   </section>
   <section class="section-wrap trend-section">
-    <div class="section-head"><div><div class="section-kicker">The local edit / This week</div><h2>Worth knowing.</h2></div><p>A few useful finds from around your city.</p></div>
+    <div class="section-head"><div><div class="section-kicker">A good place to start</div><h2>Local life, in three steps.</h2></div><p>From the weekly shop to your first week in town, find what you need and take it one step at a time.</p></div>
     <div class="trend-grid">
-      <a class="trend-card" href="#save"><div class="trend-meta"><span class="tag">SAVE · THIS WEEK</span><span>✳</span></div><h3>The everyday basket<br>for less.</h3><div class="trend-foot"><span>10 everyday essentials · demo prices</span><span>↗</span></div></a>
-      <a class="trend-card" href="#fix"><div class="trend-meta"><span class="tag">FIX · LOCAL FAVOURITE</span><span>✳</span></div><h3>Find a cleaner who<br>gets the little things.</h3><div class="trend-foot"><span>Tidy Kiwi Co. · 4.9 ★</span><span>↗</span></div></a>
-      <a class="trend-card" href="#settle"><div class="trend-meta"><span class="tag">SETTLE · GOOD TO KNOW</span><span>✳</span></div><h3>Your IRD number,<br>without the guesswork.</h3><div class="trend-foot"><span>A simple 5-minute read</span><span>↗</span></div></a>
+      <a class="trend-card" href="#save"><div class="trend-meta"><span class="tag">01 · COMPARE</span><span>✳</span></div><h3>Build your 50-item<br>family basket.</h3><div class="trend-foot"><span>Check store totals side by side</span><span>↗</span></div></a>
+      <a class="trend-card" href="#fix"><div class="trend-meta"><span class="tag">02 · FIND HELP</span><span>✳</span></div><h3>Meet local people<br>for the jobs at home.</h3><div class="trend-foot"><span>Sample profiles · checks required</span><span>↗</span></div></a>
+      <a class="trend-card" href="#settle"><div class="trend-meta"><span class="tag">03 · GET SETTLED</span><span>✳</span></div><h3>Your first 14 days,<br>made more manageable.</h3><div class="trend-foot"><span>Start with the free checklist</span><span>↗</span></div></a>
     </div>
   </section>
-  <section class="how-strip"><div class="how-inner">
+  <section class="how-strip" id="about"><div class="how-inner">
     <div class="how-copy"><div class="section-kicker">A little more local</div><h2>One place.<br>More room to live.</h2><p>From your first flat to your Friday shop, find the details, people and places that make a city your own.</p></div>
     <div class="steps"><div class="step"><span class="step-num">01 — FIND</span><h3>Start with what you need</h3><p>Search a shop, a service, or a step to get settled.</p></div><div class="step"><span class="step-num">02 — FEEL GOOD</span><h3>Get the local picture</h3><p>Compare prices, check reviews, and know what to expect.</p></div><div class="step"><span class="step-num">03 — GET ON WITH IT</span><h3>Make it happen</h3><p>Make a plan that feels right for your Auckland life.</p></div></div>
   </div></section>
-  <section class="cta-band"><div><div class="section-kicker">Your next chapter</div><h2>Make a little more room for living.</h2><p>A good place to begin, whatever brings you to the city.</p></div><a class="button" href="#settle">Find your next step <span>→</span></a></section>`;
+  <section class="cta-band arrival-cta"><div><div class="section-kicker">Your first 14 days</div><h2>New to Auckland? Get the Free 14-Day Arrival Checklist.</h2><p>Six practical steps to help you get started. This prototype does not send or store your email.</p></div><form class="arrival-signup" id="arrival-signup"><label class="sr-only" for="arrival-email">Email address</label><input id="arrival-email" name="email" type="email" required autocomplete="email" placeholder="Enter your email"><button class="button" type="submit">Get Checklist <span>→</span></button></form></section>`;
 }
 
 function savePage() {
   return `<section class="page-hero save-hero"><div class="hero-backdrop" aria-hidden="true"></div>  <div class="page-hero-inner">
     <div class="eyebrow"><span class="eyebrow-dot"></span> SAVE / Grocery compare</div>
-    <h1>Your weekly shop,<br><em>minus the guesswork.</em></h1>
-    <p>Compare everyday essentials across Auckland supermarkets. Prices are a sample snapshot for this demo — always check with the store before you shop.</p>
-    <div class="hero-actions"><button class="button button-dark" data-action="open-compare">Compare my basket <span>→</span></button><button class="button button-light" data-action="show-deals">Browse this week’s deals</button></div>
+    <h1>Know your basket.<br><em>Shop with a plan.</em></h1>
+    <p>Compare 50 everyday essentials across Pak'nSave, Woolworths and New World. This is a Week 1 tracker with illustrative sample prices — not live store data.</p>
+    <div class="hero-actions"><button class="button button-dark" data-action="open-compare">Compare all 50 items <span>→</span></button><button class="button button-light" data-action="show-deals">Browse the 50-item tracker</button></div>
   </div></section>
   <section class="page-content" id="save-content">
-    <div class="content-heading"><div><div class="section-kicker">The weekly essentials</div><h2>Good staples. Better prices.</h2></div><div class="tabs" role="tablist" aria-label="Grocery filters"><button class="tab active" data-save-filter="All">All items</button><button class="tab" data-save-filter="Dairy">Dairy</button><button class="tab" data-save-filter="Produce">Produce</button><button class="tab" data-save-filter="Pantry">Pantry</button></div></div>
+    <div class="content-heading"><div><div class="section-kicker">Week 1 · Monday price-tracking list</div><h2>50 everyday basket-makers.</h2><p class="tracker-note">A practical list of staples to check each Monday. Sample prices are for interface demonstration only and do not represent current supermarket offers.</p></div><div class="tabs grocery-filters" role="group" aria-label="Filter grocery items"><button class="tab active" data-save-filter="All">All 50</button><button class="tab" data-save-filter="Dairy & Eggs">Dairy &amp; Eggs</button><button class="tab" data-save-filter="Meat & Protein">Meat &amp; Protein</button><button class="tab" data-save-filter="Bread & Pantry">Bread &amp; Pantry</button><button class="tab" data-save-filter="Fruit & Veg">Fruit &amp; Veg</button><button class="tab" data-save-filter="Freezer & Snacks">Freezer &amp; Snacks</button><button class="tab" data-save-filter="Household & Basics">Household &amp; Basics</button></div></div>
     <div class="product-list" id="product-list"></div>
-    <div class="cross-promo"><div><h3>Shopping for a family, or flying solo?</h3><p>Pick a ready-made basket and see what your shop could cost.</p></div><button class="button button-dark button-small" data-action="show-baskets">Explore sample baskets <span>↗</span></button></div>
+    <div class="cross-promo"><div><h3>Start with the Standard Family Basket.</h3><p>Compare all 50 tracked items, or use one of the smaller sample baskets.</p></div><button class="button button-dark button-small" data-action="show-baskets">Explore sample baskets <span>↗</span></button></div>
   </section>
   <section class="page-content" id="compare-section" hidden></section>`;
 }
@@ -143,11 +228,12 @@ function productCards(filter = 'All') {
   return filtered.map(item => {
     const best = Math.min(item.pak, item.wool, item.newworld);
     const store = best === item.pak ? "PAK'nSAVE" : best === item.wool ? 'Woolworths' : 'New World';
-    return `<article class="product-card"><div class="product-art"><span class="deal-label">${item.deal}</span><span class="food-icon" aria-hidden="true">${item.icon}</span></div><div class="product-info"><h3>${item.name}</h3><p>${item.category} · Auckland average</p><div class="price-row"><strong>${money(best)}</strong><span>${store}</span></div></div></article>`;
+    const itemNumber = String(products.indexOf(item) + 1).padStart(2, '0');
+    return `<article class="product-card"><div class="product-art"><span class="deal-label">Sample</span><span class="tracker-number">${itemNumber} / 50</span><span class="food-icon" aria-hidden="true">${item.icon}</span></div><div class="product-info"><h3>${item.name}</h3><p>${item.category} · demo price</p><div class="price-row"><strong>${money(best)}</strong><span>${store} · sample</span></div></div></article>`;
   }).join('');
 }
 
-function compareBasket(selectedIndices = [0, 1, 2, 3, 4, 5]) {
+function compareBasket(selectedIndices = products.map((_, index) => index)) {
   const sample = products.filter((_, index) => selectedIndices.includes(index));
   const totals = {
     "PAK'nSAVE": sample.reduce((sum, item) => sum + item.pak, 0),
@@ -156,9 +242,9 @@ function compareBasket(selectedIndices = [0, 1, 2, 3, 4, 5]) {
   };
   const best = Math.min(...Object.values(totals));
   const rows = products.map((item, index) => `<label class="compare-row"><span class="item-meta"><input type="checkbox" data-basket-item="${index}" ${selectedIndices.includes(index) ? 'checked' : ''}><span class="item-emoji">${item.icon}</span><span>${item.name}<small>${item.category}</small></span></span><strong class="${item.pak === Math.min(item.pak,item.wool,item.newworld) ? 'price-best' : ''}">${money(item.pak)}</strong><strong class="${item.wool === Math.min(item.pak,item.wool,item.newworld) ? 'price-best' : ''}">${money(item.wool)}</strong><strong class="${item.newworld === Math.min(item.pak,item.wool,item.newworld) ? 'price-best' : ''}">${money(item.newworld)}</strong></label>`).join('');
-  return `<div class="content-heading"><div><div class="section-kicker">Build your shopping list</div><h2>Compare a basket of basics.</h2></div><p>Choose up to 10 everyday items and compare your total across three Auckland supermarkets.</p></div>
-    <div class="compare-layout"><div class="compare-items"><div class="compare-row compare-header"><span>Choose your items</span><strong>Pak'nSave</strong><strong>Woolworths</strong><strong>New World</strong></div>${rows}</div>
-    <aside class="compare-aside"><div class="section-kicker">Your basket total · ${sample.length} items</div><h3>Every dollar counts.</h3><p>${sample.length ? 'Sample prices only. Store prices can change — double-check before heading out.' : 'Choose at least one item to see a basket total.'}</p>${Object.entries(totals).map(([store, total]) => `<div class="store-total ${total === best ? 'best' : ''}"><span>${store}${total === best && sample.length ? ' · lowest' : ''}</span><strong>${money(total)}</strong></div>`).join('')}<button class="button button-orange" data-action="toast" data-message="Nice! Your sample basket is ready to compare." ${sample.length ? '' : 'disabled'}>Save this basket <span>↗</span></button></aside></div>`;
+  return `<div class="content-heading"><div><div class="section-kicker">Week 1 · illustrative sample prices</div><h2>Compare your basket.</h2></div><p>Select any of the 50 tracked staples to compare totals. All figures below are mock data, not current store prices.</p></div>
+    <div class="compare-layout"><div class="compare-items"><div class="compare-row compare-header"><span>Choose items · 50 tracked</span><strong>Pak'nSave</strong><strong>Woolworths</strong><strong>New World</strong></div>${rows}</div>
+    <aside class="compare-aside"><div class="section-kicker">Your basket total · ${sample.length} items</div><h3>Every dollar counts.</h3><p>${sample.length ? 'Illustrative sample prices only. Check current prices directly with each store before shopping.' : 'Choose at least one item to see a basket total.'}</p>${Object.entries(totals).map(([store, total]) => `<div class="store-total ${total === best ? 'best' : ''}"><span>${store}${total === best && sample.length ? ' · lowest sample total' : ''}</span><strong>${money(total)}</strong></div>`).join('')}<button class="button button-orange" data-action="toast" data-message="This is a demo comparison. No basket was saved." ${sample.length ? '' : 'disabled'}>Save this basket <span>↗</span></button></aside></div>`;
 }
 
 function fixPage() {
@@ -208,13 +294,13 @@ function articlePage(slug) {
   const article = articleContent[slug];
   if (!article) return settlePage();
   return `<section class="page-hero settle-hero"><div class="hero-backdrop" aria-hidden="true"></div><div class="page-hero-inner"><div class="eyebrow"><span class="eyebrow-dot"></span> SETTLE / GUIDE</div><h1>${article[0]}</h1><p>${article[1]}</p><div class="hero-actions"><a class="button button-dark" href="#settle">All newcomer guides <span>↗</span></a></div></div></section>
-  <section class="page-content"><div class="content-heading"><div><div class="section-kicker">Your next steps</div><h2>A few things to keep in mind.</h2></div></div><div class="guide-grid">${article[2].map((tip, index) => `<article class="guide-card"><span class="guide-icon">${['01','02','03'][index]}</span><div><h3>${tip}</h3></div><span>✳</span></article>`).join('')}</div><div class="cross-promo"><div><h3>Take care of the everyday stuff, too.</h3><p>Compare your grocery shop or find helpful people around Auckland.</p></div><a class="button button-dark button-small" href="#save">See Auckland Life <span>↗</span></a></div></section>`;
+  <section class="page-content"><div class="content-heading"><div><div class="section-kicker">Your next steps</div><h2>A few things to keep in mind.</h2></div></div><div class="guide-grid">${article[2].map((tip, index) => `<article class="guide-card"><span class="guide-icon">${['01','02','03'][index]}</span><div><h3>${tip}</h3></div><span>✳</span></article>`).join('')}</div><div class="cross-promo"><div><h3>Take care of the everyday stuff, too.</h3><p>Compare your grocery shop or find helpful people around Auckland.</p></div><a class="button button-dark button-small" href="#save">Compare groceries <span>↗</span></a></div></section>`;
 }
 
 function searchPage(query) {
   const q = query.toLowerCase();
   const sections = [
-    { type: 'Save', title: 'Compare grocery prices', description: 'Shop everyday essentials across Auckland supermarkets.', href: '#save', terms: 'grocery groceries cheap milk bread eggs chicken rice supermarket deals basket price' },
+    { type: 'Save', title: 'Compare grocery prices', description: 'Compare 50 everyday essentials across Auckland supermarkets.', href: '#save', terms: 'grocery groceries cheap milk bread eggs chicken rice supermarket deals basket price dairy meat vegetables fruit freezer household' },
     { type: 'Fix', title: 'Find a local cleaner', description: 'Browse local cleaners and trusted home services.', href: '#fix', terms: 'cleaner cleaning house clean handyman mover moving gardening provider' },
     { type: 'Settle', title: 'Get your IRD number', description: 'A straightforward guide to getting started in New Zealand.', href: '#settle/ird', terms: 'ird tax number newcomer new arrival settle immigrant visa' },
     { type: 'Settle', title: 'Find a flat & know your rights', description: 'A friendly guide to flatting, bonds, and rental basics.', href: '#settle/flatting', terms: 'flatting flat housing rent bond tenancy rental' },
@@ -223,7 +309,7 @@ function searchPage(query) {
   ];
   const results = sections.filter(item => (item.title + ' ' + item.description + ' ' + item.terms).toLowerCase().includes(q));
   const shown = results.length ? results : sections.slice(0, 3);
-  return `<section class="page-hero search-hero"><div class="page-hero-inner"><div class="eyebrow"><span class="eyebrow-dot"></span> AUCKLAND LIFE / SEARCH</div><h1>${results.length ? 'Here’s what we found.' : 'Let’s try a different search.'}</h1><p>Results for “${escapeHTML(query)}” · ${results.length} ${results.length === 1 ? 'match' : 'matches'}</p><div class="hero-actions"><a class="button button-dark" href="#home">Back to home <span>↗</span></a></div></div></section><section class="page-content search-results"><div class="search-results-grid">${shown.map(item => `<a class="search-result" href="${item.href}"><span>${item.type}</span><h3>${item.title}</h3><p>${item.description}</p></a>`).join('')}</div></section>`;
+  return `<section class="page-hero search-hero"><div class="page-hero-inner"><div class="eyebrow"><span class="eyebrow-dot"></span> MY AUCKLAND / SEARCH</div><h1>${results.length ? 'Here’s what we found.' : 'Let’s try a different search.'}</h1><p>Results for “${escapeHTML(query)}” · ${results.length} ${results.length === 1 ? 'match' : 'matches'}</p><div class="hero-actions"><a class="button button-dark" href="#home">Back to home <span>↗</span></a></div></div></section><section class="page-content search-results"><div class="search-results-grid">${shown.map(item => `<a class="search-result" href="${item.href}"><span>${item.type}</span><h3>${item.title}</h3><p>${item.description}</p></a>`).join('')}</div></section>`;
 }
 
 function escapeHTML(value) { return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
@@ -231,6 +317,9 @@ function escapeHTML(value) { return value.replace(/[&<>"']/g, char => ({ '&': '&
 function render() {
   const path = getPath();
   const section = path.split('/')[0];
+  revealObserver?.disconnect();
+  revealObserver = null;
+  app.classList.remove('page-enter');
   modalRoot.innerHTML = '';
   if (section === 'save') app.innerHTML = savePage();
   else if (section === 'fix') app.innerHTML = fixPage();
@@ -241,11 +330,40 @@ function render() {
   navLinks.forEach(link => link.classList.toggle('active', link.dataset.nav === section));
   document.querySelector('.mobile-nav')?.classList.remove('open');
   document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
-  document.title = section === 'home' ? 'Auckland Life — Make the most of your everyday' : `${section[0].toUpperCase()}${section.slice(1)} — Auckland Life`;
+  document.querySelector('.menu-toggle')?.setAttribute('aria-label', 'Open menu');
+  document.title = section === 'home' ? 'My Auckland — Save money. Fix your place. Settle in faster.' : `${section[0].toUpperCase()}${section.slice(1)} — My Auckland`;
   if (section === 'save') document.querySelector('#product-list').innerHTML = productCards();
   if (section === 'fix') document.querySelector('#provider-grid').innerHTML = providerCards();
   if (section === 'settle') restoreChecklist();
+  void app.offsetWidth;
+  app.classList.add('page-enter');
   window.scrollTo({ top: 0, behavior: 'auto' });
+  siteHeader.classList.remove('is-scrolled');
+  initializeScrollMotion();
+}
+
+function initializeScrollMotion() {
+  const targets = app.querySelectorAll('.section-head, .directory-card, .trend-card, .step, .cta-band, .page-hero-inner, .content-heading, .product-card, .provider-card, .guide-card, .checklist, .cross-promo, .search-result, .compare-layout');
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+    document.body.classList.remove('motion-ready');
+    return;
+  }
+
+  document.body.classList.add('motion-ready');
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-in');
+        revealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+  }
+  [...targets].filter(element => !element.classList.contains('reveal')).forEach((element, index) => {
+    element.classList.add('reveal');
+    element.style.setProperty('--reveal-delay', `${index % 4 * 75}ms`);
+    revealObserver.observe(element);
+  });
 }
 
 function restoreChecklist() {
@@ -292,23 +410,33 @@ document.addEventListener('click', event => {
   if (target.matches('[data-save-filter]')) {
     document.querySelectorAll('[data-save-filter]').forEach(button => button.classList.toggle('active', button === target));
     document.querySelector('#product-list').innerHTML = productCards(target.dataset.saveFilter);
+    initializeScrollMotion();
   }
   if (target.matches('[data-provider-filter]')) {
     document.querySelectorAll('[data-provider-filter]').forEach(button => button.classList.toggle('active', button === target));
     document.querySelector('#provider-grid').innerHTML = providerCards(target.dataset.providerFilter);
+    initializeScrollMotion();
   }
   const action = target.dataset.action;
   if (action === 'sign-in') openModal({ title: 'Good to have you back.', description: 'Sign in to keep your saved baskets and helpful local guides together.', fields: '<label>Email address<input name="email" type="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" required placeholder="Your password"></label>', submit: 'Sign in' });
+  if (action === 'contact') openModal({ eyebrow: 'MY AUCKLAND / CONTACT', title: 'Say hello.', description: 'Send a note or question. This prototype does not send or store form details yet.', fields: '<label>Email address<input name="email" type="email" required placeholder="you@example.com"></label><label>Your message<textarea name="message" rows="4" required placeholder="What would you like to ask?"></textarea></label>', submit: 'Send message' });
+  if (action === 'about') {
+    if (getPath() === 'home') scrollToElement(document.querySelector('#about'));
+    else {
+      window.addEventListener('hashchange', () => scrollToElement(document.querySelector('#about')), { once: true });
+      navigate('home');
+    }
+  }
   if (action === 'list-service') openModal({ eyebrow: 'FIX / FOR LOCAL BUSINESSES', title: 'Let Auckland find you.', description: 'Tell us a little about your service and we’ll be in touch about joining the local directory.', fields: '<label>Business name<input name="business" required placeholder="Your business"></label><label>What service do you offer?<select name="service"><option>Cleaning</option><option>Moving</option><option>Handyman</option><option>Gardening</option><option>Assembly</option><option>Painting</option></select></label><label>Email address<input name="email" type="email" required placeholder="you@example.com"></label>', submit: 'Request a listing' });
   if (action === 'book') bookingModal(target.dataset.provider);
-  if (action === 'show-providers') document.querySelector('#provider-directory').scrollIntoView({ behavior: 'smooth' });
-  if (action === 'start-checklist') document.querySelector('#settle-checklist').scrollIntoView({ behavior: 'smooth' });
-  if (action === 'show-deals') { document.querySelectorAll('[data-save-filter]').forEach(button => button.classList.toggle('active', button.dataset.saveFilter === 'All')); document.querySelector('#product-list').innerHTML = productCards(); document.querySelector('#save-content').scrollIntoView({ behavior: 'smooth' }); }
+  if (action === 'show-providers') scrollToElement(document.querySelector('#provider-directory'));
+  if (action === 'start-checklist') scrollToElement(document.querySelector('#settle-checklist'));
+  if (action === 'show-deals') { document.querySelectorAll('[data-save-filter]').forEach(button => button.classList.toggle('active', button.dataset.saveFilter === 'All')); document.querySelector('#product-list').innerHTML = productCards(); initializeScrollMotion(); scrollToElement(document.querySelector('#save-content')); }
   if (action === 'show-baskets') {
     const options = Object.entries(basketPresets).map(([key, preset]) => `<option value="${key}">${preset.label}</option>`).join('');
-    openModal({ eyebrow: 'SAVE / QUICK BASKETS', title: 'A little plan for the shop.', description: 'Choose a starting basket and compare its sample total across three supermarkets.', fields: `<label>Pick a basket<select name="basket" data-basket-select>${options}</select></label><div id="basket-summary">${basketSummary('student')}</div><label>Email address<input name="email" type="email" required placeholder="Send me the basket"></label>`, submit: 'Send me this basket' });
+    openModal({ eyebrow: 'SAVE / QUICK BASKETS', title: 'A little plan for the shop.', description: 'The $75 student and $180 family figures are guide budgets, not current prices. This demo compares illustrative sample data only.', fields: `<label>Pick a basket<select name="basket" data-basket-select>${options}</select></label><div id="basket-summary">${basketSummary('student')}</div><label>Email address<input name="email" type="email" required placeholder="Send me the basket"></label>`, submit: 'Send me this basket' });
   }
-  if (action === 'open-compare') { const section = document.querySelector('#compare-section'); section.hidden = false; section.innerHTML = compareBasket(); section.scrollIntoView({ behavior: 'smooth' }); }
+  if (action === 'open-compare') { const section = document.querySelector('#compare-section'); section.hidden = false; section.innerHTML = compareBasket(); initializeScrollMotion(); scrollToElement(section); }
   if (action === 'toast') showToast(target.dataset.message);
 });
 
@@ -320,11 +448,16 @@ document.addEventListener('submit', event => {
     navigate(`search/${encodeURIComponent(query)}`);
     return;
   }
+  if (event.target.id === 'arrival-signup') {
+    event.preventDefault();
+    event.target.reset();
+    showToast('Thanks for your interest! Email signup is not connected in this prototype.');
+    return;
+  }
   if (event.target.matches('.modal-form')) {
     event.preventDefault();
-    const title = event.target.closest('.modal').querySelector('#modal-title').textContent;
     modalRoot.innerHTML = '';
-    showToast(title.startsWith('Say hello') ? 'Thanks! Your enquiry is ready for the next step.' : 'Thanks! We’ve saved your details for this demo.');
+    showToast('Thanks! This prototype does not send or store form details yet.');
   }
 });
 
@@ -349,14 +482,24 @@ document.addEventListener('click', event => {
     const nav = document.querySelector('.mobile-nav');
     const open = nav.classList.toggle('open');
     document.querySelector('.menu-toggle').setAttribute('aria-expanded', String(open));
+    document.querySelector('.menu-toggle').setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   } else if (!event.target.closest('.mobile-nav')) {
     document.querySelector('.mobile-nav').classList.remove('open');
     document.querySelector('.menu-toggle').setAttribute('aria-expanded', 'false');
+    document.querySelector('.menu-toggle').setAttribute('aria-label', 'Open menu');
   }
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') modalRoot.innerHTML = '';
+  if (event.key !== 'Escape') return;
+  modalRoot.innerHTML = '';
+  const menuToggle = document.querySelector('.menu-toggle');
+  if (document.querySelector('.mobile-nav').classList.contains('open')) {
+    document.querySelector('.mobile-nav').classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', 'Open menu');
+    menuToggle.focus();
+  }
 });
 
 window.addEventListener('hashchange', render);

@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#15191b">
-    <meta name="description" content="Auckland life, made easier. Compare groceries, find trusted local help, and settle into your new city.">
-    <title>Auckland Life — Make the most of your everyday</title>
+    <meta name="theme-color" content="#f6f7ef">
+    <meta name="description" content="Compare grocery prices, find trusted local help, and get settled in Auckland — all in one place.">
+    <title>My Auckland — Save money. Fix your place. Settle in faster.</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="#home" aria-label="Auckland Life home">
-        <span class="brand-mark" aria-hidden="true"><span></span></span>
-        <span>Auckland<span class="brand-accent">Life</span></span>
+      <a class="brand" href="#home" aria-label="My Auckland home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 42"><path class="pin-shape" d="M18 1.8C8.9 1.8 1.6 9.1 1.6 18.2c0 11.6 16.4 22 16.4 22s16.4-10.4 16.4-22C34.4 9.1 27.1 1.8 18 1.8Z"/><path class="pin-house" d="m8.8 18.6 9.2-7.3 9.2 7.3v11H21v-7h-6v7H8.8v-11Z"/></svg></span>
+        <span>My <span class="brand-accent">Auckland</span></span>
       </a>
       <nav class="desktop-nav" aria-label="Main navigation">
         <a href="#save" data-nav="save">Save</a>
@@ -22,7 +22,6 @@
         <a href="#settle" data-nav="settle">Settle</a>
       </nav>
       <div class="header-actions">
-        <button class="text-button sign-in" type="button" data-action="sign-in">Sign in</button>
         <button class="button button-dark header-cta" type="button" data-action="list-service">List your service <span aria-hidden="true">↗</span></button>
         <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">
           <span></span><span></span>
@@ -32,7 +31,7 @@
         <a href="#save">Save <span>01</span></a>
         <a href="#fix">Fix <span>02</span></a>
         <a href="#settle">Settle <span>03</span></a>
-        <button type="button" data-action="sign-in">Sign in <span>↗</span></button>
+        <button type="button" data-action="list-service">List your service <span>↗</span></button>
       </nav>
     </header>
 
@@ -42,23 +41,24 @@
 
     <footer class="site-footer">
       <div class="footer-top">
-        <a class="brand brand-footer" href="#home" aria-label="Auckland Life home">
-          <span class="brand-mark" aria-hidden="true"><span></span></span>
-          <span>Auckland<span class="brand-accent">Life</span></span>
+        <a class="brand brand-footer" href="#home" aria-label="My Auckland home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 42"><path class="pin-shape" d="M18 1.8C8.9 1.8 1.6 9.1 1.6 18.2c0 11.6 16.4 22 16.4 22s16.4-10.4 16.4-22C34.4 9.1 27.1 1.8 18 1.8Z"/><path class="pin-house" d="m8.8 18.6 9.2-7.3 9.2 7.3v11H21v-7h-6v7H8.8v-11Z"/></svg></span>
+          <span>My <span class="brand-accent">Auckland</span></span>
         </a>
-        <p>Good things happen when<br>everyday life gets easier.</p>
+        <p>Save money. Fix your place.<br>Settle in faster.</p>
         <div class="footer-links">
-          <a href="#save">Save</a><a href="#fix">Fix</a><a href="#settle">Settle</a>
+          <button type="button" data-action="about">About</button><button type="button" data-action="contact">Contact</button><button type="button" data-action="list-service">For Businesses</button><a href="#settle">Blog &amp; Guides</a>
         </div>
       </div>
       <div class="footer-bottom">
         <span>Made for life in Tāmaki Makaurau.</span>
-        <span>© 2026 Auckland Life</span>
-        <a href="mailto:hello@aucklandlife.nz">Say hello <span aria-hidden="true">↗</span></a>
+        <span>© 2026 My Auckland</span>
+        <button type="button" data-action="contact">Say hello <span aria-hidden="true">↗</span></button>
       </div>
     </footer>
 
     <div id="modal-root"></div>
     <div class="toast" role="status" aria-live="polite"></div>
+    <div class="custom-cursor" aria-hidden="true"><span></span></div>
   </body>
 </html>
