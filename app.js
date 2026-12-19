@@ -175,13 +175,18 @@ function homePage() {
   </div>
   <section class="section-wrap intro-section">
     <div class="section-head"><div><div class="section-kicker">One city · Three essentials</div><h2>Everyday Auckland,<br><em>made easier.</em></h2></div><p>Useful tools for wherever you are in your Auckland story — new in town or finding a smarter way to do the weekly shop.</p></div>
+    <nav class="intro-actions" aria-label="Explore My Auckland">
+      <a class="button button-dark" href="#save">Explore Save <span aria-hidden="true">↗</span></a>
+      <a class="button button-light" href="#fix">Explore Fix <span aria-hidden="true">↗</span></a>
+      <a class="button button-light" href="#settle">Explore Settle <span aria-hidden="true">↗</span></a>
+    </nav>
   </section>
   <section class="section-wrap directory-section">
     <div class="section-head"><div><div class="section-kicker">Save · Fix · Settle</div><h2>Pick what you need.</h2></div><p>Three good places to start, wherever life in Auckland finds you.</p></div>
     <div class="directory-grid">
-      <a class="directory-card" href="#save"><span class="card-number">01 / SAVE</span><span class="card-icon">${svgIcon('basket')}</span><h3>SAVE - Grocery<br>Compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
-      <a class="directory-card" href="#fix"><span class="card-number">02 / FIX</span><span class="card-icon">${svgIcon('tools')}</span><h3>FIX - Local<br>Services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
-      <a class="directory-card" href="#settle"><span class="card-number">03 / SETTLE</span><span class="card-icon">${svgIcon('home')}</span><h3>SETTLE - Newcomer<br>Hub</h3><p>Just landed? Your first 14 days in Auckland, step-by-step.</p><p class="card-detail">IRD, bank, AT HOP, flatting, jobs — sorted.</p><span class="card-link">Start your arrival checklist <span>↗</span></span></a>
+      <a class="directory-card" href="#save"><span class="card-icon">${svgIcon('basket')}</span><span class="card-number">01 / SAVE</span><h3>SAVE - Grocery<br>Compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
+      <a class="directory-card" href="#fix"><span class="card-icon">${svgIcon('tools')}</span><span class="card-number">02 / FIX</span><h3>FIX - Local<br>Services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
+      <a class="directory-card" href="#settle"><span class="card-icon">${svgIcon('home')}</span><span class="card-number">03 / SETTLE</span><h3>SETTLE - Newcomer<br>Hub</h3><p>Just landed? Your first 14 days in Auckland, step-by-step.</p><p class="card-detail">IRD, bank, AT HOP, flatting, jobs — sorted.</p><span class="card-link">Start your arrival checklist <span>↗</span></span></a>
     </div>
     <p class="savings-note">*Savings vary with your basket and current store prices. Sample prices in this prototype are illustrative, not live supermarket pricing.</p>
   </section>
@@ -192,6 +197,7 @@ function homePage() {
     <span class="trust-divider" aria-hidden="true"></span>
     <div><span class="trust-icon">⌂</span><strong>Verified Providers Only</strong></div>
     <p>Provider cards shown are sample profiles; checks are required before real listings or bookings.</p>
+    <a class="button button-dark trust-action" href="#fix">Find local help <span aria-hidden="true">↗</span></a>
   </section>
   <section class="section-wrap trend-section">
     <div class="section-head"><div><div class="section-kicker">A good place to start</div><h2>Local life, in three steps.</h2></div><p>From the weekly shop to your first week in town, find what you need and take it one step at a time.</p></div>
@@ -203,9 +209,13 @@ function homePage() {
   </section>
   <section class="how-strip" id="about"><div class="how-inner">
     <div class="how-copy"><div class="section-kicker">A little more local</div><h2>One place.<br>More room to live.</h2><p>From your first flat to your Friday shop, find the details, people and places that make a city your own.</p></div>
-    <div class="steps"><div class="step"><span class="step-num">01 — FIND</span><h3>Start with what you need</h3><p>Search a shop, a service, or a step to get settled.</p></div><div class="step"><span class="step-num">02 — FEEL GOOD</span><h3>Get the local picture</h3><p>Compare prices, check reviews, and know what to expect.</p></div><div class="step"><span class="step-num">03 — GET ON WITH IT</span><h3>Make it happen</h3><p>Make a plan that feels right for your Auckland life.</p></div></div>
+    <div class="steps">
+      <a class="step" href="#save"><span class="step-num">01 — FIND</span><h3>Start with what you need</h3><p>Search a shop, a service, or a step to get settled.</p><span class="step-link">Explore groceries <span aria-hidden="true">↗</span></span></a>
+      <a class="step" href="#fix"><span class="step-num">02 — FEEL GOOD</span><h3>Get the local picture</h3><p>Compare prices, check reviews, and know what to expect.</p><span class="step-link">Find local help <span aria-hidden="true">↗</span></span></a>
+      <a class="step" href="#settle"><span class="step-num">03 — GET ON WITH IT</span><h3>Make it happen</h3><p>Make a plan that feels right for your Auckland life.</p><span class="step-link">Start settling in <span aria-hidden="true">↗</span></span></a>
+    </div>
   </div></section>
-  <section class="cta-band arrival-cta"><div><div class="section-kicker">Your first 14 days</div><h2>New to Auckland? Get the Free 14-Day Arrival Checklist.</h2><p>Six practical steps to help you get started. This prototype does not send or store your email.</p></div><form class="arrival-signup" id="arrival-signup"><label class="sr-only" for="arrival-email">Email address</label><input id="arrival-email" name="email" type="email" required autocomplete="email" placeholder="Enter your email"><button class="button" type="submit">Get Checklist <span>→</span></button></form></section>`;
+  <section class="cta-band arrival-cta"><div><div class="section-kicker">Your first 14 days</div><h2>New to Auckland? Get the Free 14-Day Arrival Checklist.</h2><p>Six practical steps to help you get started.</p></div><div class="arrival-actions"><a class="button button-dark" href="#settle">Get your free checklist <span aria-hidden="true">↗</span></a></div></section>`;
 }
 
 function savePage() {
