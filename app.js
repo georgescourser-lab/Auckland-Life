@@ -173,6 +173,8 @@ function svgIcon(name) {
 
 function homePage() {
   return `<section class="home-hero">
+    <div class="home-hero-background" aria-hidden="true"><img src="auckland-cover.png" alt="" fetchpriority="high"></div>
+    <div class="home-hero-shade" aria-hidden="true"></div>
     <div class="contour-art" aria-hidden="true"><svg viewBox="0 0 1200 700" fill="none" preserveAspectRatio="xMidYMid slice">
       <path pathLength="1" d="M75 98c52-62 137-58 187-22 39 28 20 86 66 111 57 31 122-11 164 30 39 38 11 88 47 127 43 47 131 15 153 72 22 58-54 93-47 152 6 62 81 83 126 116 49 37 66 114 29 164-39 52-126 31-162 85-37 55 3 143-44 184-48 43-121 2-172 35-45 30-52 103-101 127-57 28-132-7-150-70-18-62 20-142-12-198-31-54-116-59-140-116-23-54 29-109 19-167-11-59-89-79-97-139-9-56 46-105 36-161-9-53-52-93-57-145-5-49 14-99 52-130Z" stroke="#dedbd3" stroke-width="1.3"/>
       <path pathLength="1" d="M292 50c44 38 18 105 57 141 41 37 108 7 151 43 47 40 25 109 64 155 37 43 104 55 120 108 15 51-32 108-16 159 19 61 103 77 129 135 26 57-6 133-58 169-51 37-121 38-169 77-50 40-71 111-126 145-56 34-132 28-178-17-42-42-49-107-84-159-36-57-102-102-109-169-6-61 41-121 34-183-9-67-74-117-62-183 11-62 89-97 105-158 14-52-15-111 9-157 20-37 71-55 117-42Z" stroke="#e4e0d9" stroke-width="1.2"/>
@@ -187,16 +189,7 @@ function homePage() {
           <button class="button button-orange" type="button" data-action="about">Explore My Auckland <span aria-hidden="true">↗</span></button>
         </div>
       </div>
-      <a class="hero-scroll" href="#discover"><span>SCROLL TO DISCOVER</span><i aria-hidden="true"></i></a>
       <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span></div>
-      <div class="hero-visual" aria-hidden="true">
-        <div class="hero-photo-orbit"></div>
-        <div class="hero-photo-frame"><img class="hero-photo" src="auckland-skyline.png" alt="" fetchpriority="high"></div>
-        <div class="hero-float hero-float-top"><span>✓</span><span><b>Local know-how</b><small>Made for Tāmaki Makaurau</small></span></div>
-        <div class="hero-float hero-float-bottom"><span>⌂</span><span><b>Your next step</b><small>Start with what matters</small></span></div>
-        <span class="hero-spark hero-spark-one">✳</span>
-        <span class="hero-spark hero-spark-two">✳</span>
-      </div>
     </div>
   </section>
   <div class="search-wrap" id="discover">
@@ -339,10 +332,11 @@ function escapeHTML(value) { return value.replace(/[&<>"']/g, char => ({ '&': '&
 function render() {
   const path = getPath();
   const section = path.split('/')[0];
+  document.body.classList.toggle('home-view', section === 'home');
   revealObserver?.disconnect();
   revealObserver = null;
   app.classList.remove('page-enter');
-  modalRoot.innerHTML = '';
+  closeModal();
   if (section === 'save') app.innerHTML = savePage();
   else if (section === 'fix') app.innerHTML = fixPage();
   else if (section === 'settle' && path.includes('/')) app.innerHTML = articlePage(path.split('/')[1]);
@@ -367,7 +361,7 @@ function render() {
 }
 
 function initializeScrollMotion() {
-  const targets = app.querySelectorAll('.section-head, .directory-card, .cta-band, .page-hero-inner, .content-heading, .product-card, .provider-card, .guide-card, .checklist, .cross-promo, .search-result, .compare-layout, .hero-actions, .hero-visual, .trust-strip > *, .arrival-actions, .footer-promises');
+  const targets = app.querySelectorAll('.section-head, .directory-card, .cta-band, .page-hero-inner, .content-heading, .product-card, .provider-card, .guide-card, .checklist, .cross-promo, .search-result, .compare-layout, .hero-actions, .trust-strip > *, .arrival-actions, .footer-promises');
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
     document.body.classList.remove('motion-ready');
     return;
@@ -414,8 +408,14 @@ function showToast(message) {
 }
 
 function openModal({ title, description, fields, submit, eyebrow = 'AUCKLAND LIFE' }) {
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" type="button" aria-label="Close dialog">×</button><div class="section-kicker">${eyebrow}</div><h2 id="modal-title">${title}</h2><p>${description}</p><form class="modal-form">${fields}<button class="button button-orange" type="submit">${submit} <span>→</span></button></form></section></div>`;
-  modalRoot.querySelector('input, select')?.focus();
+  document.body.classList.add('modal-open');
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><section class="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" type="button" aria-label="Close dialog">×</button><div class="section-kicker">${eyebrow}</div><h2 id="modal-title">${title}</h2><p>${description}</p><form class="modal-form">${fields}<button class="button button-orange" type="submit">${submit} <span>→</span></button></form></section></div>`;
+  modalRoot.querySelector('.modal')?.focus({ preventScroll: true });
+}
+
+function closeModal() {
+  modalRoot.innerHTML = '';
+  document.body.classList.remove('modal-open');
 }
 
 function bookingModal(provider) {
@@ -480,7 +480,7 @@ document.addEventListener('submit', event => {
   }
   if (event.target.matches('.modal-form')) {
     event.preventDefault();
-    modalRoot.innerHTML = '';
+    closeModal();
     showToast('Thanks! This prototype does not send or store form details yet.');
   }
 });
@@ -501,7 +501,7 @@ document.addEventListener('change', event => {
 });
 
 document.addEventListener('click', event => {
-  if (event.target.matches('[data-modal-backdrop], .modal-close')) modalRoot.innerHTML = '';
+  if (event.target.matches('[data-modal-backdrop], .modal-close')) closeModal();
   if (event.target.matches('.menu-toggle') || event.target.closest('.menu-toggle')) {
     const nav = document.querySelector('.mobile-nav');
     const open = nav.classList.toggle('open');
@@ -520,7 +520,7 @@ document.addEventListener('click', event => {
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  modalRoot.innerHTML = '';
+  closeModal();
   const menuToggle = document.querySelector('.menu-toggle');
   if (document.querySelector('.mobile-nav').classList.contains('open')) {
     document.querySelector('.mobile-nav').classList.remove('open');
