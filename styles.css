@@ -1631,14 +1631,13 @@ body.has-custom-cursor input, body.has-custom-cursor textarea, body.has-custom-c
   flex: 0 0 auto;
   margin: 0 0 19px;
 }
-.directory-card .card-number { position: absolute; top: 31px; right: 27px; }
+.directory-card .card-number { position: static; margin: 0 0 16px; }
 .directory-card h3 { margin: 0 0 13px; line-height: 1.05; }
 .directory-card p { max-width: 100%; margin: 0 0 11px; }
 .directory-card p.card-detail { margin: 0 0 18px; }
 .directory-card .card-link { width: 100%; margin-top: auto; }
 @media (max-width: 900px) {
   .directory-card { padding: 22px; }
-  .directory-card .card-number { top: 26px; right: 22px; }
 }
 @media (max-width: 480px) {
   .brand-mark, .brand-footer .brand-mark { width: 36px; height: 42px; }
