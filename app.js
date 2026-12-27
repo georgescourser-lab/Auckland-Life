@@ -1,7 +1,7 @@
 const app = document.querySelector('#app');
 const modalRoot = document.querySelector('#modal-root');
 const toast = document.querySelector('.toast');
-const navLinks = [...document.querySelectorAll('.desktop-nav a')];
+const navLinks = [...document.querySelectorAll('[data-nav]')];
 const siteHeader = document.querySelector('.site-header');
 const customCursor = document.querySelector('.custom-cursor');
 let revealObserver;
@@ -12,9 +12,40 @@ window.addEventListener('scroll', () => {
 
 if (customCursor && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.body.classList.add('has-custom-cursor');
+  let cursorX = 0;
+  let cursorY = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let cursorFrame = 0;
+  let cursorPositioned = false;
+
+  const animateCursor = () => {
+    cursorX += (targetX - cursorX) * 0.22;
+    cursorY += (targetY - cursorY) * 0.22;
+    customCursor.style.left = `${cursorX}px`;
+    customCursor.style.top = `${cursorY}px`;
+
+    if (Math.abs(targetX - cursorX) + Math.abs(targetY - cursorY) < 0.2) {
+      cursorX = targetX;
+      cursorY = targetY;
+      cursorFrame = 0;
+      return;
+    }
+    cursorFrame = requestAnimationFrame(animateCursor);
+  };
+
   document.addEventListener('pointermove', event => {
-    customCursor.style.left = `${event.clientX}px`;
-    customCursor.style.top = `${event.clientY}px`;
+    targetX = event.clientX;
+    targetY = event.clientY;
+    if (!cursorPositioned) {
+      cursorX = targetX;
+      cursorY = targetY;
+      customCursor.style.left = `${cursorX}px`;
+      customCursor.style.top = `${cursorY}px`;
+      cursorPositioned = true;
+      return;
+    }
+    if (!cursorFrame) cursorFrame = requestAnimationFrame(animateCursor);
   }, { passive: true });
   document.addEventListener('pointerover', event => {
     customCursor.classList.toggle('is-hovering', Boolean(event.target.closest('a, button, input, select, [role="button"]')));
@@ -151,15 +182,21 @@ function homePage() {
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-dot"></span> My Auckland · Made for everyday life</div>
         <h1><span class="hero-line">Living in Auckland</span><span class="hero-line"><em>shouldn’t be this hard.</em></span></h1>
-        <p>Compare grocery prices, book trusted local help, and get settled — all in one place.</p>
+        <p>A local starting point for the practical side of living in Auckland.</p>
         <div class="hero-actions">
-          <a class="button button-orange" href="#save">Compare Groceries <span aria-hidden="true">↗</span></a>
-          <a class="button button-light" href="#fix">Find Help <span aria-hidden="true">↗</span></a>
-          <a class="hero-text-link" href="#settle">New to NZ? Start Here <span aria-hidden="true">→</span></a>
+          <button class="button button-orange" type="button" data-action="about">Explore My Auckland <span aria-hidden="true">↗</span></button>
         </div>
       </div>
       <a class="hero-scroll" href="#discover"><span>SCROLL TO DISCOVER</span><i aria-hidden="true"></i></a>
       <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span></div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-photo-orbit"></div>
+        <div class="hero-photo-frame"><img class="hero-photo" src="auckland-skyline.png" alt="" fetchpriority="high"></div>
+        <div class="hero-float hero-float-top"><span>✓</span><span><b>Local know-how</b><small>Made for Tāmaki Makaurau</small></span></div>
+        <div class="hero-float hero-float-bottom"><span>⌂</span><span><b>Your next step</b><small>Start with what matters</small></span></div>
+        <span class="hero-spark hero-spark-one">✳</span>
+        <span class="hero-spark hero-spark-two">✳</span>
+      </div>
     </div>
   </section>
   <div class="search-wrap" id="discover">
@@ -168,25 +205,17 @@ function homePage() {
       <div class="search-location"><span>⌖</span> Auckland, NZ</div>
       <button class="button button-orange" type="submit">Find it <span aria-hidden="true">→</span></button>
     </form>
-    <div class="search-hint"><span>TRY &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span><span>LOCAL KNOW-HOW, ALL IN ONE PLACE</span></div>
+    <div class="search-hint"><span>POPULAR &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span></div>
   </div>
-  <div class="city-ticker" aria-label="Save well, find local help, and settle into Auckland">
-    <div class="ticker-track" aria-hidden="true"><span>SAVE WELL</span><i>✳</i><span>FIND GOOD PEOPLE</span><i>✳</i><span>SETTLE IN</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i><span>SAVE WELL</span><i>✳</i><span>FIND GOOD PEOPLE</span><i>✳</i><span>SETTLE IN</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i></div>
+  <div class="city-ticker" aria-label="Auckland life, at your pace">
+    <div class="ticker-track" aria-hidden="true"><span>GOOD TO FEEL AT HOME</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i><span>LOCAL KNOW-HOW</span><i>✳</i><span>GOOD TO FEEL AT HOME</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i><span>LOCAL KNOW-HOW</span><i>✳</i></div>
   </div>
-  <section class="section-wrap intro-section">
-    <div class="section-head"><div><div class="section-kicker">One city · Three essentials</div><h2>Everyday Auckland,<br><em>made easier.</em></h2></div><p>Useful tools for wherever you are in your Auckland story — new in town or finding a smarter way to do the weekly shop.</p></div>
-    <nav class="intro-actions" aria-label="Explore My Auckland">
-      <a class="button button-dark" href="#save">Explore Save <span aria-hidden="true">↗</span></a>
-      <a class="button button-light" href="#fix">Explore Fix <span aria-hidden="true">↗</span></a>
-      <a class="button button-light" href="#settle">Explore Settle <span aria-hidden="true">↗</span></a>
-    </nav>
-  </section>
-  <section class="section-wrap directory-section">
-    <div class="section-head"><div><div class="section-kicker">Save · Fix · Settle</div><h2>Pick what you need.</h2></div><p>Three good places to start, wherever life in Auckland finds you.</p></div>
+  <section class="section-wrap directory-section" id="about">
+    <div class="section-head"><div><div class="section-kicker">MY AUCKLAND</div><h2>Choose where to start.</h2></div></div>
     <div class="directory-grid">
-      <a class="directory-card" href="#save"><span class="card-icon">${svgIcon('basket')}</span><span class="card-number">01 / SAVE</span><h3>SAVE - Grocery<br>Compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
-      <a class="directory-card" href="#fix"><span class="card-icon">${svgIcon('tools')}</span><span class="card-number">02 / FIX</span><h3>FIX - Local<br>Services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
-      <a class="directory-card" href="#settle"><span class="card-icon">${svgIcon('home')}</span><span class="card-number">03 / SETTLE</span><h3>SETTLE - Newcomer<br>Hub</h3><p>Just landed? Your first 14 days in Auckland, step-by-step.</p><p class="card-detail">IRD, bank, AT HOP, flatting, jobs — sorted.</p><span class="card-link">Start your arrival checklist <span>↗</span></span></a>
+      <a class="directory-card" href="#save"><span class="card-icon">${svgIcon('basket')}</span><span class="card-number">01 / SAVE</span><h3>Grocery<br>compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
+      <a class="directory-card" href="#fix"><span class="card-icon">${svgIcon('tools')}</span><span class="card-number">02 / FIX</span><h3>Local<br>services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
+      <a class="directory-card" href="#settle"><span class="card-icon">${svgIcon('home')}</span><span class="card-number">03 / SETTLE</span><h3>Newcomer<br>guides</h3><p>Clear answers for the things you need to get sorted.</p><p class="card-detail">IRD, banking, transport, flatting, and work — explained simply.</p><span class="card-link">Browse newcomer guides <span>↗</span></span></a>
     </div>
     <p class="savings-note">*Savings vary with your basket and current store prices. Sample prices in this prototype are illustrative, not live supermarket pricing.</p>
   </section>
@@ -197,25 +226,8 @@ function homePage() {
     <span class="trust-divider" aria-hidden="true"></span>
     <div><span class="trust-icon">⌂</span><strong>Verified Providers Only</strong></div>
     <p>Provider cards shown are sample profiles; checks are required before real listings or bookings.</p>
-    <a class="button button-dark trust-action" href="#fix">Find local help <span aria-hidden="true">↗</span></a>
   </section>
-  <section class="section-wrap trend-section">
-    <div class="section-head"><div><div class="section-kicker">A good place to start</div><h2>Local life, in three steps.</h2></div><p>From the weekly shop to your first week in town, find what you need and take it one step at a time.</p></div>
-    <div class="trend-grid">
-      <a class="trend-card" href="#save"><div class="trend-meta"><span class="tag">01 · COMPARE</span><span>✳</span></div><h3>Build your 50-item<br>family basket.</h3><div class="trend-foot"><span>Check store totals side by side</span><span>↗</span></div></a>
-      <a class="trend-card" href="#fix"><div class="trend-meta"><span class="tag">02 · FIND HELP</span><span>✳</span></div><h3>Meet local people<br>for the jobs at home.</h3><div class="trend-foot"><span>Sample profiles · checks required</span><span>↗</span></div></a>
-      <a class="trend-card" href="#settle"><div class="trend-meta"><span class="tag">03 · GET SETTLED</span><span>✳</span></div><h3>Your first 14 days,<br>made more manageable.</h3><div class="trend-foot"><span>Start with the free checklist</span><span>↗</span></div></a>
-    </div>
-  </section>
-  <section class="how-strip" id="about"><div class="how-inner">
-    <div class="how-copy"><div class="section-kicker">A little more local</div><h2>One place.<br>More room to live.</h2><p>From your first flat to your Friday shop, find the details, people and places that make a city your own.</p></div>
-    <div class="steps">
-      <a class="step" href="#save"><span class="step-num">01 — FIND</span><h3>Start with what you need</h3><p>Search a shop, a service, or a step to get settled.</p><span class="step-link">Explore groceries <span aria-hidden="true">↗</span></span></a>
-      <a class="step" href="#fix"><span class="step-num">02 — FEEL GOOD</span><h3>Get the local picture</h3><p>Compare prices, check reviews, and know what to expect.</p><span class="step-link">Find local help <span aria-hidden="true">↗</span></span></a>
-      <a class="step" href="#settle"><span class="step-num">03 — GET ON WITH IT</span><h3>Make it happen</h3><p>Make a plan that feels right for your Auckland life.</p><span class="step-link">Start settling in <span aria-hidden="true">↗</span></span></a>
-    </div>
-  </div></section>
-  <section class="cta-band arrival-cta"><div><div class="section-kicker">Your first 14 days</div><h2>New to Auckland? Get the Free 14-Day Arrival Checklist.</h2><p>Six practical steps to help you get started.</p></div><div class="arrival-actions"><a class="button button-dark" href="#settle">Get your free checklist <span aria-hidden="true">↗</span></a></div></section>`;
+  <section class="cta-band arrival-cta"><div><div class="section-kicker">FREE ARRIVAL CHECKLIST</div><h2>Start your Auckland life with a clear plan.</h2><p>Six practical steps to help you get started.</p></div><div class="arrival-actions"><a class="button button-dark" href="#settle">Get your free checklist <span aria-hidden="true">↗</span></a></div></section>`;
 }
 
 function savePage() {
@@ -341,6 +353,8 @@ function render() {
   document.querySelector('.mobile-nav')?.classList.remove('open');
   document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
   document.querySelector('.menu-toggle')?.setAttribute('aria-label', 'Open menu');
+  siteHeader.classList.remove('menu-open');
+  document.body.classList.remove('menu-open');
   document.title = section === 'home' ? 'My Auckland — Save money. Fix your place. Settle in faster.' : `${section[0].toUpperCase()}${section.slice(1)} — My Auckland`;
   if (section === 'save') document.querySelector('#product-list').innerHTML = productCards();
   if (section === 'fix') document.querySelector('#provider-grid').innerHTML = providerCards();
@@ -353,7 +367,7 @@ function render() {
 }
 
 function initializeScrollMotion() {
-  const targets = app.querySelectorAll('.section-head, .directory-card, .trend-card, .step, .cta-band, .page-hero-inner, .content-heading, .product-card, .provider-card, .guide-card, .checklist, .cross-promo, .search-result, .compare-layout');
+  const targets = app.querySelectorAll('.section-head, .directory-card, .cta-band, .page-hero-inner, .content-heading, .product-card, .provider-card, .guide-card, .checklist, .cross-promo, .search-result, .compare-layout, .hero-actions, .hero-visual, .trust-strip > *, .arrival-actions, .footer-promises');
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
     document.body.classList.remove('motion-ready');
     return;
@@ -491,10 +505,14 @@ document.addEventListener('click', event => {
   if (event.target.matches('.menu-toggle') || event.target.closest('.menu-toggle')) {
     const nav = document.querySelector('.mobile-nav');
     const open = nav.classList.toggle('open');
+    siteHeader.classList.toggle('menu-open', open);
+    document.body.classList.toggle('menu-open', open);
     document.querySelector('.menu-toggle').setAttribute('aria-expanded', String(open));
     document.querySelector('.menu-toggle').setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   } else if (!event.target.closest('.mobile-nav')) {
     document.querySelector('.mobile-nav').classList.remove('open');
+    siteHeader.classList.remove('menu-open');
+    document.body.classList.remove('menu-open');
     document.querySelector('.menu-toggle').setAttribute('aria-expanded', 'false');
     document.querySelector('.menu-toggle').setAttribute('aria-label', 'Open menu');
   }
@@ -506,6 +524,8 @@ document.addEventListener('keydown', event => {
   const menuToggle = document.querySelector('.menu-toggle');
   if (document.querySelector('.mobile-nav').classList.contains('open')) {
     document.querySelector('.mobile-nav').classList.remove('open');
+    siteHeader.classList.remove('menu-open');
+    document.body.classList.remove('menu-open');
     menuToggle.setAttribute('aria-expanded', 'false');
     menuToggle.setAttribute('aria-label', 'Open menu');
     menuToggle.focus();
