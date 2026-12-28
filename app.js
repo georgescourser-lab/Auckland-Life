@@ -189,17 +189,17 @@ function homePage() {
           <button class="button button-orange" type="button" data-action="about">Explore My Auckland <span aria-hidden="true">↗</span></button>
         </div>
       </div>
+      <div class="search-wrap" id="discover">
+        <form class="search-panel" id="global-search">
+          <label class="search-field">${svgIcon('search')}<input name="query" type="search" placeholder="What do you need today?" aria-label="Search My Auckland"></label>
+          <div class="search-location"><span>⌖</span> Auckland, NZ</div>
+          <button class="button button-orange" type="submit">Find it <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="search-hint"><span>POPULAR &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span></div>
+      </div>
       <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span></div>
     </div>
   </section>
-  <div class="search-wrap" id="discover">
-    <form class="search-panel" id="global-search">
-      <label class="search-field">${svgIcon('search')}<input name="query" type="search" placeholder="What do you need today?" aria-label="Search My Auckland"></label>
-      <div class="search-location"><span>⌖</span> Auckland, NZ</div>
-      <button class="button button-orange" type="submit">Find it <span aria-hidden="true">→</span></button>
-    </form>
-    <div class="search-hint"><span>POPULAR &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span></div>
-  </div>
   <div class="city-ticker" aria-label="Auckland life, at your pace">
     <div class="ticker-track" aria-hidden="true"><span>GOOD TO FEEL AT HOME</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i><span>LOCAL KNOW-HOW</span><i>✳</i><span>GOOD TO FEEL AT HOME</span><i>✳</i><span>TĀMAKI MAKAURAU</span><i>✳</i><span>LOCAL KNOW-HOW</span><i>✳</i></div>
   </div>
