@@ -5,6 +5,7 @@ const navLinks = [...document.querySelectorAll('[data-nav]')];
 const siteHeader = document.querySelector('.site-header');
 const customCursor = document.querySelector('.custom-cursor');
 let revealObserver;
+let heroSlideshowTimer;
 
 window.addEventListener('scroll', () => {
   siteHeader.classList.toggle('is-scrolled', window.scrollY > 24);
@@ -18,6 +19,7 @@ if (customCursor && window.matchMedia('(pointer: fine)').matches && !window.matc
   let targetY = 0;
   let cursorFrame = 0;
   let cursorPositioned = false;
+  const cursorLabel = customCursor.querySelector('span');
 
   const animateCursor = () => {
     cursorX += (targetX - cursorX) * 0.22;
@@ -43,12 +45,24 @@ if (customCursor && window.matchMedia('(pointer: fine)').matches && !window.matc
       customCursor.style.left = `${cursorX}px`;
       customCursor.style.top = `${cursorY}px`;
       cursorPositioned = true;
+      customCursor.classList.add('is-visible');
       return;
     }
     if (!cursorFrame) cursorFrame = requestAnimationFrame(animateCursor);
   }, { passive: true });
   document.addEventListener('pointerover', event => {
-    customCursor.classList.toggle('is-hovering', Boolean(event.target.closest('a, button, input, select, [role="button"]')));
+    const target = event.target;
+    const isView = Boolean(target.closest('[data-cursor="view"]'));
+    const isInteractive = Boolean(target.closest('a, button, input, select, [role="button"]'));
+    customCursor.classList.toggle('is-view', isView);
+    customCursor.classList.toggle('is-link', !isView && isInteractive);
+    customCursor.classList.add('is-visible');
+    cursorLabel.textContent = isView ? 'Peek' : '';
+  });
+  document.addEventListener('pointerout', event => {
+    if (event.relatedTarget) return;
+    customCursor.classList.remove('is-visible', 'is-link', 'is-view');
+    cursorLabel.textContent = '';
   });
 }
 
@@ -173,7 +187,7 @@ function svgIcon(name) {
 
 function homePage() {
   return `<section class="home-hero">
-    <div class="home-hero-background" aria-hidden="true"><img src="auckland-cover.png" alt="" fetchpriority="high"></div>
+    <div class="home-hero-background" aria-hidden="true"><img class="hero-slide is-active" src="auckland-cover.png" alt="" fetchpriority="high"><img class="hero-slide" alt=""></div>
     <div class="home-hero-shade" aria-hidden="true"></div>
     <div class="contour-art" aria-hidden="true"><svg viewBox="0 0 1200 700" fill="none" preserveAspectRatio="xMidYMid slice">
       <path pathLength="1" d="M75 98c52-62 137-58 187-22 39 28 20 86 66 111 57 31 122-11 164 30 39 38 11 88 47 127 43 47 131 15 153 72 22 58-54 93-47 152 6 62 81 83 126 116 49 37 66 114 29 164-39 52-126 31-162 85-37 55 3 143-44 184-48 43-121 2-172 35-45 30-52 103-101 127-57 28-132-7-150-70-18-62 20-142-12-198-31-54-116-59-140-116-23-54 29-109 19-167-11-59-89-79-97-139-9-56 46-105 36-161-9-53-52-93-57-145-5-49 14-99 52-130Z" stroke="#dedbd3" stroke-width="1.3"/>
@@ -197,7 +211,7 @@ function homePage() {
         </form>
         <div class="search-hint"><span>POPULAR &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span></div>
       </div>
-      <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span></div>
+      <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span><div class="hero-slideshow-controls" role="group" aria-label="Photo slideshow controls"><span class="hero-slide-count" aria-label="Slide 1 of 7">01 / 07</span><button class="hero-slide-control" type="button" data-slide-action="previous" aria-label="Previous photo">‹</button><button class="hero-slide-control hero-slide-toggle" type="button" data-slide-action="toggle" aria-label="Pause slideshow">Ⅱ</button><button class="hero-slide-control" type="button" data-slide-action="next" aria-label="Next photo">›</button></div></div>
     </div>
   </section>
   <div class="city-ticker" aria-label="Auckland life, at your pace">
@@ -206,9 +220,9 @@ function homePage() {
   <section class="section-wrap directory-section" id="about">
     <div class="section-head"><div><div class="section-kicker">MY AUCKLAND</div><h2>Choose where to start.</h2></div></div>
     <div class="directory-grid">
-      <a class="directory-card" href="#save"><span class="card-icon">${svgIcon('basket')}</span><span class="card-number">01 / SAVE</span><h3>Grocery<br>compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
-      <a class="directory-card" href="#fix"><span class="card-icon">${svgIcon('tools')}</span><span class="card-number">02 / FIX</span><h3>Local<br>services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
-      <a class="directory-card" href="#settle"><span class="card-icon">${svgIcon('home')}</span><span class="card-number">03 / SETTLE</span><h3>Newcomer<br>guides</h3><p>Clear answers for the things you need to get sorted.</p><p class="card-detail">IRD, banking, transport, flatting, and work — explained simply.</p><span class="card-link">Browse newcomer guides <span>↗</span></span></a>
+      <a class="directory-card" href="#save" data-cursor="view"><span class="card-icon">${svgIcon('basket')}</span><span class="card-number">01 / SAVE</span><h3>Grocery<br>compare</h3><p>Pak'nSave vs Woolworths vs New World — this week.</p><p class="card-detail">See the cheapest basket before you shop. Potential to save $30–$50 a week.*</p><span class="card-link">Compare all 50 grocery staples <span>↗</span></span></a>
+      <a class="directory-card" href="#fix" data-cursor="view"><span class="card-icon">${svgIcon('tools')}</span><span class="card-number">02 / FIX</span><h3>Local<br>services</h3><p>Vetted cleaners, movers, handymen &amp; gardeners in Auckland.</p><p class="card-detail">ID-checked. Reviewed. No Facebook drama.</p><span class="card-link">Meet local providers <span>↗</span></span></a>
+      <a class="directory-card" href="#settle" data-cursor="view"><span class="card-icon">${svgIcon('home')}</span><span class="card-number">03 / SETTLE</span><h3>Newcomer<br>guides</h3><p>Clear answers for the things you need to get sorted.</p><p class="card-detail">IRD, banking, transport, flatting, and work — explained simply.</p><span class="card-link">Browse newcomer guides <span>↗</span></span></a>
     </div>
     <p class="savings-note">*Savings vary with your basket and current store prices. Sample prices in this prototype are illustrative, not live supermarket pricing.</p>
   </section>
@@ -330,6 +344,8 @@ function searchPage(query) {
 function escapeHTML(value) { return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
 
 function render() {
+  clearInterval(heroSlideshowTimer);
+  heroSlideshowTimer = null;
   const path = getPath();
   const section = path.split('/')[0];
   document.body.classList.toggle('home-view', section === 'home');
@@ -357,7 +373,74 @@ function render() {
   app.classList.add('page-enter');
   window.scrollTo({ top: 0, behavior: 'auto' });
   siteHeader.classList.remove('is-scrolled');
+  initializeHeroSlideshow();
   initializeScrollMotion();
+}
+
+function initializeHeroSlideshow() {
+  const hero = app.querySelector('.home-hero');
+  if (!hero) return;
+
+  const slides = [
+    'auckland-cover.png',
+    'images/auckland-clocktower.png',
+    'images/auckland-harbour.png',
+    'images/auckland-night-lights.png',
+    'images/auckland-artwork.png',
+    'images/auckland-skytower-dusk.png',
+    'images/auckland-skytower-night.png'
+  ];
+  const layers = [...hero.querySelectorAll('.hero-slide')];
+  const counter = hero.querySelector('.hero-slide-count');
+  const toggle = hero.querySelector('.hero-slide-toggle');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let currentIndex = 0;
+  let activeLayer = 0;
+  let paused = reducedMotion;
+
+  const updateToggle = () => {
+    toggle.textContent = paused ? '▶' : 'Ⅱ';
+    toggle.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
+  };
+  const startTimer = () => {
+    clearInterval(heroSlideshowTimer);
+    heroSlideshowTimer = paused ? null : setInterval(() => showSlide(1), 7000);
+  };
+  const showSlide = direction => {
+    const nextIndex = (currentIndex + direction + slides.length) % slides.length;
+    const image = new Image();
+    image.onload = () => {
+      const nextLayerIndex = 1 - activeLayer;
+      const nextLayer = layers[nextLayerIndex];
+      nextLayer.src = slides[nextIndex];
+      requestAnimationFrame(() => {
+        nextLayer.classList.add('is-active');
+        layers[activeLayer].classList.remove('is-active');
+        activeLayer = nextLayerIndex;
+        currentIndex = nextIndex;
+        counter.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+        counter.setAttribute('aria-label', `Slide ${currentIndex + 1} of ${slides.length}`);
+      });
+    };
+    image.onerror = () => console.error(`Unable to load slideshow image: ${slides[nextIndex]}`);
+    image.src = slides[nextIndex];
+  };
+
+  hero.querySelectorAll('[data-slide-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const action = button.dataset.slideAction;
+      if (action === 'toggle') {
+        paused = !paused;
+        updateToggle();
+        startTimer();
+        return;
+      }
+      showSlide(action === 'previous' ? -1 : 1);
+      startTimer();
+    });
+  });
+  updateToggle();
+  startTimer();
 }
 
 function initializeScrollMotion() {
