@@ -6,7 +6,9 @@
     <meta name="theme-color" content="#f6f7ef">
     <meta name="description" content="Compare grocery prices, find trusted local help, and get settled in Auckland — all in one place.">
     <title>My Auckland — Save money. Fix your place. Settle in faster.</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -51,26 +53,28 @@
           <a class="footer-promise" href="#fix">Fix your place <span aria-hidden="true">↗</span></a>
           <a class="footer-promise" href="#settle">Settle in faster <span aria-hidden="true">↗</span></a>
         </nav>
+        <div class="footer-links">
+          <button type="button" data-action="about">About</button><a href="#settle">Blog &amp; Guides</a><button type="button" data-action="list-service">For Businesses</button>
+        </div>
         <section class="footer-contact" aria-labelledby="footer-contact-title">
-          <h2 id="footer-contact-title">Contact us</h2>
-          <a class="footer-email" href="mailto:wechetich@gmail.com">wechetich@gmail.com</a>
+          <h2 id="footer-contact-title">
+            <button class="footer-contact-btn" type="button" data-action="contact">Contact us</button>
+          </h2>
+          <a class="footer-email" href="mailto:wechetich@gmail.com"><span>Email:</span> wechetich@gmail.com</a>
           <div class="footer-social">
             <div class="footer-social-icons" role="group" aria-label="Social media icons">
+              <span class="footer-social-icon" role="img" aria-label="Facebook">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8h2.8l.4-3H15V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.7 0-4.5 1.6-4.5 4.6V10H8.5v3h2.7v8H15Z"/></svg>
+              </span>
               <span class="footer-social-icon" role="img" aria-label="TikTok">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3c.3 2 1.5 3.4 4 3.8v3.1a8.2 8.2 0 0 1-4-1.6v7.1a6.2 6.2 0 1 1-6.2-6.2c.4 0 .8 0 1.2.1v3.2a3.1 3.1 0 1 0 1.9 2.9V3Z"/></svg>
               </span>
               <span class="footer-social-icon" role="img" aria-label="Instagram">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>
               </span>
-              <span class="footer-social-icon" role="img" aria-label="Facebook">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8h2.8l.4-3H15V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.7 0-4.5 1.6-4.5 4.6V10H8.5v3h2.7v8H15Z"/></svg>
-              </span>
             </div>
           </div>
         </section>
-        <div class="footer-links">
-          <button type="button" data-action="about">About</button><button type="button" data-action="list-service">For Businesses</button><a href="#settle">Blog &amp; Guides</a>
-        </div>
       </div>
       <div class="footer-bottom">
         <span>Made for life in Tāmaki Makaurau.</span>

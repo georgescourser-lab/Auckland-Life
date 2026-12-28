@@ -6,6 +6,80 @@ const siteHeader = document.querySelector('.site-header');
 const customCursor = document.querySelector('.custom-cursor');
 let revealObserver;
 let heroSlideshowTimer;
+let storeLocatorMap = null;
+let storeLocatorState = {
+  filter: 'All',
+  userPoint: null,
+  searchPoint: null,
+  searchLabel: '',
+  nearbyPlaces: [],
+  activeId: null,
+  tileFallbackUsed: false,
+  markersById: new Map(),
+  pinLayer: null,
+  userLayer: null
+};
+
+const aucklandStores = [
+  { id: 'pak-mt-albert', name: "PAK'nSAVE Mt Albert", chain: "PAK'nSAVE", suburb: 'Mt Albert', address: '1167–1177 New North Rd, Mt Albert', lat: -36.8927, lng: 174.7061 },
+  { id: 'pak-sylvia-park', name: "PAK'nSAVE Sylvia Park", chain: "PAK'nSAVE", suburb: 'Mt Wellington', address: '286 Mt Wellington Hwy, Mt Wellington', lat: -36.9133, lng: 174.8401 },
+  { id: 'pak-royal-oak', name: "PAK'nSAVE Royal Oak", chain: "PAK'nSAVE", suburb: 'Royal Oak', address: '691 Manukau Rd, Royal Oak', lat: -36.9100, lng: 174.7746 },
+  { id: 'pak-wairau', name: "PAK'nSAVE Wairau Road", chain: "PAK'nSAVE", suburb: 'Wairau Valley', address: '30–60 Wairau Rd, Wairau Valley', lat: -36.7789, lng: 174.7440 },
+  { id: 'pak-albany', name: "PAK'nSAVE Albany", chain: "PAK'nSAVE", suburb: 'Albany', address: 'Don McKinnon Dr, Albany', lat: -36.7302, lng: 174.7065 },
+  { id: 'pak-henderson', name: "PAK'nSAVE Henderson", chain: "PAK'nSAVE", suburb: 'Henderson', address: 'Alderman Dr, Henderson', lat: -36.8778, lng: 174.6353 },
+  { id: 'pak-manukau', name: "PAK'nSAVE Manukau", chain: "PAK'nSAVE", suburb: 'Manukau', address: '6 Cavendish Dr, Manukau', lat: -36.9883, lng: 174.8804 },
+  { id: 'wool-quay', name: 'Woolworths Quay Street', chain: 'Woolworths', suburb: 'Auckland CBD', address: '76 Quay St, Auckland CBD', lat: -36.8443, lng: 174.7705 },
+  { id: 'wool-ponsonby', name: 'Woolworths Ponsonby', chain: 'Woolworths', suburb: 'Ponsonby', address: '4 Williamson Ave, Grey Lynn', lat: -36.8532, lng: 174.7451 },
+  { id: 'wool-mt-eden', name: 'Woolworths Mt Eden', chain: 'Woolworths', suburb: 'Mt Eden', address: 'Cnr Valley Rd & Dominion Rd, Mt Eden', lat: -36.8798, lng: 174.7562 },
+  { id: 'wool-greenlane', name: 'Woolworths Greenlane', chain: 'Woolworths', suburb: 'Greenlane', address: '326 Great South Rd, Greenlane', lat: -36.8895, lng: 174.7933 },
+  { id: 'wool-three-kings', name: 'Woolworths Three Kings', chain: 'Woolworths', suburb: 'Three Kings', address: '532 Mt Albert Rd, Three Kings', lat: -36.9087, lng: 174.7551 },
+  { id: 'wool-henderson', name: 'Woolworths Henderson', chain: 'Woolworths', suburb: 'Henderson', address: '7 Catherine St, Henderson', lat: -36.8810, lng: 174.6328 },
+  { id: 'nw-queen', name: 'New World Metro Queen Street', chain: 'New World', suburb: 'Auckland CBD', address: '125 Queen St, Auckland CBD', lat: -36.8465, lng: 174.7658 },
+  { id: 'nw-vic-park', name: 'New World Victoria Park', chain: 'New World', suburb: 'Freemans Bay', address: '2 College Hill, Freemans Bay', lat: -36.8487, lng: 174.7513 },
+  { id: 'nw-newmarket', name: 'New World Newmarket', chain: 'New World', suburb: 'Newmarket', address: '42 Nuffield St, Newmarket', lat: -36.8680, lng: 174.7780 },
+  { id: 'nw-remuera', name: 'New World Remuera', chain: 'New World', suburb: 'Remuera', address: '10 Clonbern Rd, Remuera', lat: -36.8741, lng: 174.7865 },
+  { id: 'nw-mt-roskill', name: 'New World Mt Roskill', chain: 'New World', suburb: 'Mt Roskill', address: '53 May Rd, Mt Roskill', lat: -36.9086, lng: 174.7344 },
+  { id: 'nw-birkenhead', name: 'New World Birkenhead', chain: 'New World', suburb: 'Birkenhead', address: '180 Mokoia Rd, Birkenhead', lat: -36.8114, lng: 174.7115 }
+];
+
+const aucklandSuburbs = {
+  'cbd': { label: 'Auckland CBD', lat: -36.8485, lng: 174.7633 },
+  'city': { label: 'Auckland CBD', lat: -36.8485, lng: 174.7633 },
+  'queen street': { label: 'Queen Street, CBD', lat: -36.8485, lng: 174.7647 },
+  'auckland': { label: 'Auckland Central', lat: -36.8485, lng: 174.7633 },
+  'mt eden': { label: 'Mt Eden', lat: -36.8782, lng: 174.7556 },
+  'mount eden': { label: 'Mt Eden', lat: -36.8782, lng: 174.7556 },
+  'ponsonby': { label: 'Ponsonby', lat: -36.8548, lng: 174.7458 },
+  'grey lynn': { label: 'Grey Lynn', lat: -36.8602, lng: 174.7348 },
+  'newmarket': { label: 'Newmarket', lat: -36.8693, lng: 174.7779 },
+  'parnell': { label: 'Parnell', lat: -36.8569, lng: 174.7824 },
+  'remuera': { label: 'Remuera', lat: -36.8768, lng: 174.7981 },
+  'epsom': { label: 'Epsom', lat: -36.8902, lng: 174.7745 },
+  'mt albert': { label: 'Mt Albert', lat: -36.8856, lng: 174.7155 },
+  'mount albert': { label: 'Mt Albert', lat: -36.8856, lng: 174.7155 },
+  'mt roskill': { label: 'Mt Roskill', lat: -36.9094, lng: 174.7344 },
+  'mount roskill': { label: 'Mt Roskill', lat: -36.9094, lng: 174.7344 },
+  'royal oak': { label: 'Royal Oak', lat: -36.9102, lng: 174.7748 },
+  'onehunga': { label: 'Onehunga', lat: -36.9195, lng: 174.7845 },
+  'greenlane': { label: 'Greenlane', lat: -36.8899, lng: 174.7931 },
+  'three kings': { label: 'Three Kings', lat: -36.9082, lng: 174.7553 },
+  'sylvia park': { label: 'Sylvia Park', lat: -36.9145, lng: 174.8414 },
+  'mt wellington': { label: 'Mt Wellington', lat: -36.9108, lng: 174.8384 },
+  'mount wellington': { label: 'Mt Wellington', lat: -36.9108, lng: 174.8384 },
+  'takapuna': { label: 'Takapuna', lat: -36.7878, lng: 174.7736 },
+  'devonport': { label: 'Devonport', lat: -36.8286, lng: 174.7958 },
+  'birkenhead': { label: 'Birkenhead', lat: -36.8126, lng: 174.7219 },
+  'glenfield': { label: 'Glenfield', lat: -36.7805, lng: 174.7224 },
+  'wairau': { label: 'Wairau Valley', lat: -36.7791, lng: 174.7440 },
+  'albany': { label: 'Albany', lat: -36.7279, lng: 174.7003 },
+  'henderson': { label: 'Henderson', lat: -36.8794, lng: 174.6331 },
+  'new lynn': { label: 'New Lynn', lat: -36.9088, lng: 174.6845 },
+  'manukau': { label: 'Manukau', lat: -36.9922, lng: 174.8795 },
+  'botany': { label: 'Botany Downs', lat: -36.9324, lng: 174.9129 },
+  'howick': { label: 'Howick', lat: -36.8942, lng: 174.9296 },
+  'st lukes': { label: 'St Lukes', lat: -36.8834, lng: 174.7343 },
+  'freemans bay': { label: 'Freemans Bay', lat: -36.8511, lng: 174.7501 }
+};
 
 window.addEventListener('scroll', () => {
   siteHeader.classList.toggle('is-scrolled', window.scrollY > 24);
@@ -206,12 +280,12 @@ function homePage() {
       <div class="search-wrap" id="discover">
         <form class="search-panel" id="global-search">
           <label class="search-field">${svgIcon('search')}<input name="query" type="search" placeholder="What do you need today?" aria-label="Search My Auckland"></label>
-          <button class="search-location" type="button" data-action="nearby-groceries" title="Find nearby grocery stores" aria-label="Use GPS to find nearby grocery stores"><span aria-hidden="true">⌖</span><span class="search-location-label">Nearby groceries</span><span class="search-location-mobile-label" aria-hidden="true">GPS</span></button>
+          <a class="search-location" href="#store-locator" data-action="scroll-to-locator" title="Find nearest store on the map" aria-label="Find nearest store on the embedded map"><span aria-hidden="true">⌖</span><span class="search-location-label">Find nearest store</span><span class="search-location-mobile-label" aria-hidden="true">Map</span></a>
           <button class="button button-orange" type="submit">Find it <span aria-hidden="true">→</span></button>
         </form>
         <div class="search-hint"><span>POPULAR &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span></div>
       </div>
-      <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span><div class="hero-slideshow-controls" role="group" aria-label="Photo slideshow controls"><span class="hero-slide-count" aria-label="Slide 1 of 7">01 / 07</span><button class="hero-slide-control" type="button" data-slide-action="previous" aria-label="Previous photo">‹</button><button class="hero-slide-control hero-slide-toggle" type="button" data-slide-action="toggle" aria-label="Pause slideshow">Ⅱ</button><button class="hero-slide-control" type="button" data-slide-action="next" aria-label="Next photo">›</button></div></div>
+      <div class="hero-caption"><span>TĀMAKI MAKAURAU, NEW ZEALAND</span><span>LIVE A LITTLE EASIER</span></div>
     </div>
   </section>
   <div class="city-ticker" aria-label="Auckland life, at your pace">
@@ -225,6 +299,62 @@ function homePage() {
       <a class="directory-card" href="#settle" data-cursor="view"><span class="card-icon">${svgIcon('home')}</span><span class="card-number">03 / SETTLE</span><h3>Newcomer<br>guides</h3><p>Clear answers for the things you need to get sorted.</p><p class="card-detail">IRD, banking, transport, flatting, and work — explained simply.</p><span class="card-link">Browse newcomer guides <span>↗</span></span></a>
     </div>
     <p class="savings-note">*Savings vary with your basket and current store prices. Sample prices in this prototype are illustrative, not live supermarket pricing.</p>
+  </section>
+  <section id="store-locator" class="section-wrap store-locator-section scroll-mt-24" aria-labelledby="store-locator-title">
+    <div class="section-head store-locator-head">
+      <div>
+        <div class="section-kicker">LIVE MAP · AUCKLAND</div>
+        <h2 id="store-locator-title">What’s near me.</h2>
+      </div>
+      <p>Locate supermarkets and everyday essentials near you, compare distances, and open directions right from the homepage.</p>
+    </div>
+    <div class="store-locator-shell">
+      <div class="store-locator-toolbar">
+        <form class="locator-search-form" id="locator-search-form">
+          ${svgIcon('search')}
+          <input id="locator-search-input" type="search" placeholder="Search a suburb or street (e.g. Mt Eden, Takapuna, Henderson)…" aria-label="Search an Auckland suburb or address">
+          <button class="button button-dark button-small" type="submit">Go</button>
+        </form>
+        <div class="locator-actions">
+          <button class="button button-orange button-small locator-gps-btn" type="button" id="locator-gps-btn">
+            <span aria-hidden="true">⌖</span>
+            <span class="locator-gps-label">Use my location</span>
+          </button>
+          <button class="button button-light button-small locator-nearby-btn" type="button" id="locator-nearby-btn" title="Scan live nearby places around the map using OpenStreetMap">
+            <span aria-hidden="true">◎</span>
+            <span>Scan area</span>
+          </button>
+        </div>
+      </div>
+      <div class="locator-filters" role="group" aria-label="Filter map locations">
+        <button class="filter-chip active" type="button" data-map-filter="All">All stores</button>
+        <button class="filter-chip" type="button" data-map-filter="PAK'nSAVE">PAK'nSAVE</button>
+        <button class="filter-chip" type="button" data-map-filter="Woolworths">Woolworths</button>
+        <button class="filter-chip" type="button" data-map-filter="New World">New World</button>
+        <button class="filter-chip" type="button" data-map-filter="Nearby">Live nearby</button>
+      </div>
+      <div class="locator-status" id="locator-status" aria-live="polite">Showing ${aucklandStores.length} Auckland supermarkets · Tap a pin or use your location to sort by distance.</div>
+      <div class="store-locator-grid">
+        <div class="locator-map-wrap">
+          <div id="store-locator-map" class="locator-map" role="region" aria-label="Interactive map of Auckland supermarkets and nearby places"></div>
+          <div class="locator-map-legend" aria-label="Map marker legend">
+            <span><i class="legend-dot legend-pak"></i>PAK'nSAVE</span>
+            <span><i class="legend-dot legend-wool"></i>Woolworths</span>
+            <span><i class="legend-dot legend-nw"></i>New World</span>
+            <span><i class="legend-dot legend-nearby"></i>Nearby place</span>
+            <span><i class="legend-dot legend-user"></i>You</span>
+          </div>
+        </div>
+        <aside class="locator-sidebar" aria-label="Nearby places list">
+          <div class="locator-list-head">
+            <span id="locator-list-heading">Auckland supermarkets</span>
+            <span id="locator-list-count" class="locator-count-badge">${aucklandStores.length}</span>
+          </div>
+          <div class="locator-list" id="locator-list"></div>
+        </aside>
+      </div>
+      <p class="locator-footnote">Map tiles © Esri · Nearby places © OpenStreetMap contributors · Distances are straight-line estimates; verify live hours and prices directly with each store.</p>
+    </div>
   </section>
   <section class="trust-strip" aria-label="Our commitments">
     <div><span class="trust-icon">✓</span><strong>100% Free for Users</strong></div>
@@ -346,9 +476,11 @@ function escapeHTML(value) { return value.replace(/[&<>"']/g, char => ({ '&': '&
 function render() {
   clearInterval(heroSlideshowTimer);
   heroSlideshowTimer = null;
+  destroyStoreLocator();
   const path = getPath();
   const section = path.split('/')[0];
-  document.body.classList.toggle('home-view', section === 'home');
+  const isHomeRoute = !['save', 'fix', 'settle', 'search'].includes(section);
+  document.body.classList.toggle('home-view', isHomeRoute);
   revealObserver?.disconnect();
   revealObserver = null;
   app.classList.remove('page-enter');
@@ -365,15 +497,21 @@ function render() {
   document.querySelector('.menu-toggle')?.setAttribute('aria-label', 'Open menu');
   siteHeader.classList.remove('menu-open');
   document.body.classList.remove('menu-open');
-  document.title = section === 'home' ? 'My Auckland — Save money. Fix your place. Settle in faster.' : `${section[0].toUpperCase()}${section.slice(1)} — My Auckland`;
+  document.title = isHomeRoute ? 'My Auckland — Save money. Fix your place. Settle in faster.' : `${section[0].toUpperCase()}${section.slice(1)} — My Auckland`;
   if (section === 'save') document.querySelector('#product-list').innerHTML = productCards();
   if (section === 'fix') document.querySelector('#provider-grid').innerHTML = providerCards();
   if (section === 'settle') restoreChecklist();
   void app.offsetWidth;
   app.classList.add('page-enter');
-  window.scrollTo({ top: 0, behavior: 'auto' });
-  siteHeader.classList.remove('is-scrolled');
+  if (section === 'store-locator') {
+    const locatorEl = document.querySelector('#store-locator');
+    if (locatorEl) requestAnimationFrame(() => scrollToElement(locatorEl));
+  } else {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    siteHeader.classList.remove('is-scrolled');
+  }
   initializeHeroSlideshow();
+  initializeStoreLocator();
   initializeScrollMotion();
 }
 
@@ -391,21 +529,12 @@ function initializeHeroSlideshow() {
     'images/auckland-skytower-night.png'
   ];
   const layers = [...hero.querySelectorAll('.hero-slide')];
-  const counter = hero.querySelector('.hero-slide-count');
-  const toggle = hero.querySelector('.hero-slide-toggle');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let currentIndex = 0;
   let activeLayer = 0;
-  let paused = reducedMotion;
 
-  const updateToggle = () => {
-    toggle.textContent = paused ? '▶' : 'Ⅱ';
-    toggle.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-  };
-  const startTimer = () => {
-    clearInterval(heroSlideshowTimer);
-    heroSlideshowTimer = paused ? null : setInterval(() => showSlide(1), 7000);
-  };
+  if (reducedMotion || layers.length < 2) return;
+
   const showSlide = direction => {
     const nextIndex = (currentIndex + direction + slides.length) % slides.length;
     const image = new Image();
@@ -418,29 +547,13 @@ function initializeHeroSlideshow() {
         layers[activeLayer].classList.remove('is-active');
         activeLayer = nextLayerIndex;
         currentIndex = nextIndex;
-        counter.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
-        counter.setAttribute('aria-label', `Slide ${currentIndex + 1} of ${slides.length}`);
       });
     };
     image.onerror = () => console.error(`Unable to load slideshow image: ${slides[nextIndex]}`);
     image.src = slides[nextIndex];
   };
 
-  hero.querySelectorAll('[data-slide-action]').forEach(button => {
-    button.addEventListener('click', () => {
-      const action = button.dataset.slideAction;
-      if (action === 'toggle') {
-        paused = !paused;
-        updateToggle();
-        startTimer();
-        return;
-      }
-      showSlide(action === 'previous' ? -1 : 1);
-      startTimer();
-    });
-  });
-  updateToggle();
-  startTimer();
+  heroSlideshowTimer = setInterval(() => showSlide(1), 7000);
 }
 
 function initializeScrollMotion() {
@@ -490,64 +603,517 @@ function showToast(message) {
   showToast.timeout = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
-function findNearbyGroceries(button) {
-  if (!navigator.geolocation) {
-    showToast('Location services are not available in this browser.');
+function destroyStoreLocator() {
+  if (storeLocatorMap) {
+    storeLocatorMap.remove();
+    storeLocatorMap = null;
+  }
+  storeLocatorState.markersById.clear();
+  storeLocatorState.pinLayer = null;
+  storeLocatorState.userLayer = null;
+}
+
+function distanceKm(a, b) {
+  const toRad = value => value * Math.PI / 180;
+  const earthKm = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * earthKm * Math.asin(Math.sqrt(h));
+}
+
+function formatDistance(km) {
+  if (!Number.isFinite(km)) return '';
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+}
+
+function getLocatorReference() {
+  return storeLocatorState.userPoint || storeLocatorState.searchPoint || null;
+}
+
+function chainMeta(chain) {
+  if (chain === "PAK'nSAVE") return { cls: 'pin-pak', short: 'P', badge: 'PAK' };
+  if (chain === 'Woolworths') return { cls: 'pin-wool', short: 'W', badge: 'WW' };
+  if (chain === 'New World') return { cls: 'pin-nw', short: 'N', badge: 'NW' };
+  return { cls: 'pin-nearby', short: '•', badge: 'OSM' };
+}
+
+function directionsUrl(item) {
+  const ref = getLocatorReference();
+  if (ref) {
+    return `https://www.google.com/maps/dir/?api=1&origin=${ref.lat},${ref.lng}&destination=${item.lat},${item.lng}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${item.name} ${item.address || 'Auckland'}`)}`;
+}
+
+function getVisibleLocatorItems() {
+  const filter = storeLocatorState.filter;
+  const source = filter === 'Nearby'
+    ? storeLocatorState.nearbyPlaces
+    : filter === 'All'
+      ? aucklandStores
+      : aucklandStores.filter(store => store.chain === filter);
+  const ref = getLocatorReference();
+  const items = source.map(item => ({
+    ...item,
+    distance: ref ? distanceKm(ref, item) : null
+  }));
+  if (ref) items.sort((a, b) => a.distance - b.distance);
+  return items;
+}
+
+function setLocatorStatus(text, isBusy = false) {
+  const status = document.querySelector('#locator-status');
+  if (!status) return;
+  status.textContent = text;
+  status.classList.toggle('is-busy', isBusy);
+}
+
+function renderLocatorFallbackMap(mapEl, items) {
+  const ref = getLocatorReference() || { lat: -36.875, lng: 174.755 };
+  const bbox = `${(ref.lng - 0.08).toFixed(4)},${(ref.lat - 0.055).toFixed(4)},${(ref.lng + 0.08).toFixed(4)},${(ref.lat + 0.055).toFixed(4)}`;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${ref.lat},${ref.lng}`)}`;
+  mapEl.innerHTML = `<iframe class="locator-fallback-frame" title="OpenStreetMap view of Auckland" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${src}"></iframe>`;
+  const heading = document.querySelector('#locator-list-heading');
+  const count = document.querySelector('#locator-list-count');
+  if (heading) heading.textContent = storeLocatorState.filter === 'Nearby' ? 'Live nearby places' : 'Auckland supermarkets';
+  if (count) count.textContent = String(items.length);
+}
+
+function renderLocatorView(options = {}) {
+  const listEl = document.querySelector('#locator-list');
+  const headingEl = document.querySelector('#locator-list-heading');
+  const countEl = document.querySelector('#locator-list-count');
+  const mapEl = document.querySelector('#store-locator-map');
+  if (!listEl || !mapEl) return;
+
+  const items = getVisibleLocatorItems();
+  const ref = getLocatorReference();
+  if (headingEl) {
+    headingEl.textContent = storeLocatorState.filter === 'Nearby'
+      ? 'Live nearby places'
+      : storeLocatorState.filter === 'All'
+        ? (ref ? 'Nearest supermarkets' : 'Auckland supermarkets')
+        : storeLocatorState.filter;
+  }
+  if (countEl) countEl.textContent = String(items.length);
+
+  if (!items.length) {
+    listEl.innerHTML = storeLocatorState.filter === 'Nearby'
+      ? `<div class="locator-empty"><strong>No live places loaded yet.</strong><p>Click <em>Scan area</em> above to discover supermarkets, pharmacies, cafés, clinics and transit stops around this map view.</p></div>`
+      : `<div class="locator-empty"><strong>No locations match this filter.</strong><p>Choose another store chain or tap <em>All stores</em>.</p></div>`;
+  } else {
+    listEl.innerHTML = items.map((item, index) => {
+      const isNearest = Boolean(ref) && index === 0;
+      const isActive = storeLocatorState.activeId === item.id;
+      const meta = chainMeta(item.chain);
+      const subtitle = item.categoryLabel || `${item.address}`;
+      return `<article class="locator-item${isActive ? ' is-active' : ''}" data-locator-item="${escapeHTML(item.id)}" tabindex="0" role="button" aria-label="Show ${escapeHTML(item.name)} on the map">
+        <span class="locator-item-badge ${meta.cls}" aria-hidden="true">${escapeHTML(item.glyph || meta.short)}</span>
+        <div class="locator-item-body">
+          <div class="locator-item-top">
+            <h3>${escapeHTML(item.name)}</h3>
+            ${isNearest ? '<span class="locator-nearest-pill">Nearest</span>' : ''}
+          </div>
+          <p>${escapeHTML(subtitle)}</p>
+          <div class="locator-item-meta">
+            <span>${escapeHTML(item.suburb || item.chain)}${item.distance !== null ? ` · <strong>${formatDistance(item.distance)}</strong>` : ''}</span>
+            <a class="locator-directions-link" href="${directionsUrl(item)}" target="_blank" rel="noopener noreferrer" data-directions-link>Directions ↗</a>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  if (!storeLocatorMap || !window.L) {
+    renderLocatorFallbackMap(mapEl, items);
     return;
   }
 
-  const label = button.querySelector('.search-location-label');
-  const mobileLabel = button.querySelector('.search-location-mobile-label');
-  const resetButton = () => {
-    button.disabled = false;
-    button.removeAttribute('aria-busy');
-    button.setAttribute('aria-label', 'Use GPS to find nearby grocery stores');
-    if (label) label.textContent = 'Nearby groceries';
-    if (mobileLabel) mobileLabel.textContent = 'GPS';
-  };
+  const { pinLayer, userLayer } = storeLocatorState;
+  pinLayer.clearLayers();
+  userLayer.clearLayers();
+  storeLocatorState.markersById.clear();
 
-  button.disabled = true;
-  button.setAttribute('aria-busy', 'true');
-  button.setAttribute('aria-label', 'Getting your location');
+  if (storeLocatorState.userPoint) {
+    L.marker([storeLocatorState.userPoint.lat, storeLocatorState.userPoint.lng], {
+      icon: L.divIcon({
+        className: 'map-pin-wrapper',
+        html: '<span class="map-user-dot" aria-label="Your location"></span>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+      }),
+      zIndexOffset: 1000
+    }).addTo(userLayer).bindPopup('<strong>You are here</strong><br>Distances are calculated from this point.');
+  } else if (storeLocatorState.searchPoint) {
+    L.marker([storeLocatorState.searchPoint.lat, storeLocatorState.searchPoint.lng], {
+      icon: L.divIcon({
+        className: 'map-pin-wrapper',
+        html: '<span class="map-search-dot" aria-label="Searched location"></span>',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
+      }),
+      zIndexOffset: 900
+    }).addTo(userLayer).bindPopup(`<strong>${escapeHTML(storeLocatorState.searchLabel || 'Selected area')}</strong><br>Showing distances from here.`);
+  }
+
+  items.forEach((item, index) => {
+    const meta = chainMeta(item.chain);
+    const isActive = storeLocatorState.activeId === item.id;
+    const isNearest = Boolean(ref) && index === 0;
+    const marker = L.marker([item.lat, item.lng], {
+      icon: L.divIcon({
+        className: 'map-pin-wrapper',
+        html: `<span class="map-pin ${meta.cls}${isActive ? ' is-active' : ''}${isNearest ? ' is-nearest' : ''}">${escapeHTML(item.glyph || meta.short)}</span>`,
+        iconSize: isActive ? [36, 36] : [30, 30],
+        iconAnchor: isActive ? [18, 18] : [15, 15],
+        popupAnchor: [0, -16]
+      }),
+      zIndexOffset: isActive ? 800 : isNearest ? 500 : 100
+    });
+    const distLine = item.distance !== null ? `<div class="popup-dist">${formatDistance(item.distance)} away${isNearest ? ' · Nearest' : ''}</div>` : '';
+    marker.bindPopup(`<div class="locator-popup">
+      <div class="popup-kicker">${escapeHTML(item.categoryLabel || item.chain)}</div>
+      <strong>${escapeHTML(item.name)}</strong>
+      <div class="popup-addr">${escapeHTML(item.address || item.suburb || 'Auckland')}</div>
+      ${distLine}
+      <a class="popup-link" href="${directionsUrl(item)}" target="_blank" rel="noopener noreferrer">Open directions ↗</a>
+    </div>`);
+    marker.on('click', () => selectLocatorItem(item.id, false));
+    marker.addTo(pinLayer);
+    storeLocatorState.markersById.set(item.id, marker);
+  });
+
+  if (options.fitBounds && items.length) {
+    const points = items.slice(0, ref ? 6 : items.length).map(item => [item.lat, item.lng]);
+    if (ref) points.push([ref.lat, ref.lng]);
+    storeLocatorMap.fitBounds(L.latLngBounds(points), { padding: [38, 38], maxZoom: ref ? 14 : 13 });
+  }
+}
+
+function selectLocatorItem(id, panMap = true) {
+  storeLocatorState.activeId = id;
+  const listEl = document.querySelector('#locator-list');
+  document.querySelectorAll('[data-locator-item]').forEach(card => {
+    const active = card.dataset.locatorItem === id;
+    card.classList.toggle('is-active', active);
+    if (active && !panMap && listEl) {
+      const targetTop = Math.max(0, card.offsetTop - listEl.offsetTop - 12);
+      listEl.scrollTo({ top: targetTop, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  });
+  if (!storeLocatorMap) return;
+  const marker = storeLocatorState.markersById.get(id);
+  const allItems = [...aucklandStores, ...storeLocatorState.nearbyPlaces];
+  const item = allItems.find(entry => entry.id === id);
+  if (!item || !marker) return;
+  storeLocatorState.markersById.forEach((m, key) => {
+    const el = m.getElement()?.querySelector('.map-pin');
+    if (el) el.classList.toggle('is-active', key === id);
+    m.setZIndexOffset(key === id ? 800 : 100);
+  });
+  if (panMap) {
+    storeLocatorMap.flyTo([item.lat, item.lng], Math.max(storeLocatorMap.getZoom(), 14), { duration: 0.65 });
+  }
+  marker.openPopup();
+}
+
+function locateUserOnMap() {
+  const button = document.querySelector('#locator-gps-btn');
+  const label = button?.querySelector('.locator-gps-label');
+  if (!navigator.geolocation) {
+    showToast('Location services are not available in this browser.');
+    setLocatorStatus('Location services are unavailable in this browser. Try searching a suburb instead.');
+    return;
+  }
+  const reset = () => {
+    if (button) button.disabled = false;
+    if (label) label.textContent = 'Use my location';
+  };
+  if (button) button.disabled = true;
   if (label) label.textContent = 'Locating…';
-  if (mobileLabel) mobileLabel.textContent = '...';
+  setLocatorStatus('Finding your location…', true);
 
   navigator.geolocation.getCurrentPosition(position => {
+    reset();
     const { latitude, longitude } = position.coords;
-    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      resetButton();
-      showToast('Your location could not be read. Please try again.');
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      setLocatorStatus('Could not read your coordinates. Try searching a suburb instead.');
       return;
     }
-
-    const mapUrl = `https://www.google.com/maps/search/${encodeURIComponent('grocery stores')}/@${latitude},${longitude},15z`;
-    const mapLink = document.createElement('a');
-    mapLink.className = 'search-location location-ready';
-    mapLink.href = mapUrl;
-    mapLink.target = '_blank';
-    mapLink.rel = 'noopener noreferrer';
-    mapLink.title = 'Open nearby grocery stores in Google Maps';
-    mapLink.setAttribute('aria-label', 'Open nearby grocery stores in Google Maps');
-    mapLink.innerHTML = '<span aria-hidden="true">⌖</span><span class="search-location-label">Open map</span><span class="search-location-mobile-label" aria-hidden="true">Map</span>';
-    button.replaceWith(mapLink);
-    showToast('Location ready. Tap the location icon to see nearby groceries in Google Maps.');
+    storeLocatorState.userPoint = { lat: latitude, lng: longitude };
+    storeLocatorState.searchPoint = null;
+    storeLocatorState.searchLabel = '';
+    if (storeLocatorState.filter === 'Nearby') storeLocatorState.filter = 'All';
+    document.querySelectorAll('[data-map-filter]').forEach(chip => chip.classList.toggle('active', chip.dataset.mapFilter === storeLocatorState.filter));
+    renderLocatorView({ fitBounds: true });
+    const nearest = getVisibleLocatorItems()[0];
+    if (nearest) {
+      storeLocatorState.activeId = nearest.id;
+      setLocatorStatus(`Sorted by distance from you · Nearest is ${nearest.name} (${formatDistance(nearest.distance)}).`);
+      selectLocatorItem(nearest.id, false);
+    } else {
+      setLocatorStatus('Location pinned. Click "Scan area" to discover nearby places.');
+    }
   }, error => {
-    resetButton();
+    reset();
     const message = error.code === 1
-      ? 'Location permission was denied. Allow location access in your browser and try again.'
+      ? 'Location permission was denied. Search a suburb above to check distances.'
       : error.code === 2
-        ? 'Your location is unavailable right now. Please try again.'
-        : error.code === 3
-          ? 'Finding your location timed out. Please try again.'
-          : 'Could not get your location. Please try again.';
+        ? 'Your location is unavailable right now. Try searching a suburb.'
+        : 'Location timed out. Try again or search a suburb above.';
+    setLocatorStatus(message);
     showToast(message);
   }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
 }
 
-function openModal({ title, description, fields, submit, eyebrow = 'AUCKLAND LIFE' }) {
+async function searchLocatorSuburb(rawQuery) {
+  const query = rawQuery.trim();
+  if (!query) return;
+  const key = query.toLowerCase();
+  const localMatch = Object.entries(aucklandSuburbs).find(([name]) => key === name || key.includes(name));
+  let point = localMatch ? { lat: localMatch[1].lat, lng: localMatch[1].lng } : null;
+  let label = localMatch ? localMatch[1].label : query;
+
+  setLocatorStatus(`Searching for “${query}”…`, true);
+  if (!point) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=nz&viewbox=174.4,-36.6,175.1,-37.1&bounded=0&q=${encodeURIComponent(`${query}, Auckland`)}`;
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.length) {
+          point = { lat: Number(data[0].lat), lng: Number(data[0].lon) };
+          label = data[0].display_name.split(',').slice(0, 2).join(', ');
+        }
+      }
+    } catch {
+      // Fallback handled below
+    }
+  }
+
+  if (!point) {
+    setLocatorStatus(`Couldn’t find “${query}” in Auckland. Try a suburb like Mt Eden, Takapuna or Manukau.`);
+    return;
+  }
+
+  storeLocatorState.searchPoint = point;
+  storeLocatorState.searchLabel = label;
+  storeLocatorState.userPoint = null;
+  renderLocatorView({ fitBounds: true });
+  const nearest = getVisibleLocatorItems()[0];
+  if (nearest) {
+    setLocatorStatus(`Showing places near ${label} · Nearest is ${nearest.name} (${formatDistance(nearest.distance)}).`);
+  } else {
+    setLocatorStatus(`Centered on ${label}. Tap "Scan area" to find live nearby places.`);
+  }
+}
+
+async function scanNearbyPlaces() {
+  const button = document.querySelector('#locator-nearby-btn');
+  const center = storeLocatorState.userPoint
+    || storeLocatorState.searchPoint
+    || (storeLocatorMap ? storeLocatorMap.getCenter() : { lat: -36.8485, lng: 174.7633 });
+  if (button) button.disabled = true;
+  setLocatorStatus('Scanning live OpenStreetMap places within 1.5 km…', true);
+
+  const query = `[out:json][timeout:12];
+(
+  node["shop"="supermarket"](around:1500,${center.lat},${center.lng});
+  node["amenity"="pharmacy"](around:1200,${center.lat},${center.lng});
+  node["amenity"="cafe"](around:900,${center.lat},${center.lng});
+  node["amenity"="clinic"](around:1500,${center.lat},${center.lng});
+  node["amenity"="doctors"](around:1500,${center.lat},${center.lng});
+  node["public_transport"="station"](around:1500,${center.lat},${center.lng});
+);
+out body 28;`;
+
+  const categoryInfo = tags => {
+    if (tags.shop === 'supermarket') return { label: 'Supermarket', glyph: 'S' };
+    if (tags.amenity === 'pharmacy') return { label: 'Pharmacy', glyph: '+' };
+    if (tags.amenity === 'cafe') return { label: 'Café', glyph: 'C' };
+    if (tags.amenity === 'clinic' || tags.amenity === 'doctors') return { label: 'Health clinic', glyph: 'H' };
+    if (tags.public_transport === 'station') return { label: 'Transit station', glyph: 'T' };
+    return { label: 'Nearby place', glyph: '•' };
+  };
+
+  try {
+    const response = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+      body: `data=${encodeURIComponent(query)}`
+    });
+    if (!response.ok) throw new Error('Overpass unavailable');
+    const data = await response.json();
+    const seen = new Set();
+    const places = (data.elements || [])
+      .filter(el => el.tags && el.tags.name && Number.isFinite(el.lat) && Number.isFinite(el.lon))
+      .map(el => {
+        const info = categoryInfo(el.tags);
+        const street = [el.tags['addr:housenumber'], el.tags['addr:street']].filter(Boolean).join(' ');
+        return {
+          id: `osm-${el.id}`,
+          name: el.tags.name,
+          chain: 'Nearby',
+          categoryLabel: info.label,
+          glyph: info.glyph,
+          suburb: el.tags['addr:suburb'] || info.label,
+          address: street || `${info.label} · OpenStreetMap`,
+          lat: el.lat,
+          lng: el.lon
+        };
+      })
+      .filter(place => {
+        const key = place.name.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 24);
+
+    storeLocatorState.nearbyPlaces = places;
+    storeLocatorState.filter = 'Nearby';
+    document.querySelectorAll('[data-map-filter]').forEach(chip => chip.classList.toggle('active', chip.dataset.mapFilter === 'Nearby'));
+    if (!places.length) {
+      setLocatorStatus('No named live places returned in this radius. Try zooming or searching another suburb.');
+    } else {
+      setLocatorStatus(`Found ${places.length} live nearby places via OpenStreetMap.`);
+    }
+    renderLocatorView({ fitBounds: places.length > 0 });
+  } catch {
+    setLocatorStatus('Live OpenStreetMap scan is busy right now. Your Auckland supermarket pins are still ready to browse.');
+    showToast('Could not load live nearby places right now. Please try again in a moment.');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+function initializeStoreLocator() {
+  const mapEl = document.querySelector('#store-locator-map');
+  if (!mapEl) return;
+
+  if (window.L) {
+    storeLocatorMap = L.map(mapEl, {
+      center: [-36.875, 174.755],
+      zoom: 11,
+      scrollWheelZoom: false,
+      zoomControl: true
+    });
+    const primaryTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &middot; Nearby &copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(storeLocatorMap);
+
+    primaryTiles.once('tileerror', () => {
+      if (storeLocatorState.tileFallbackUsed || !storeLocatorMap) return;
+      storeLocatorState.tileFallbackUsed = true;
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &middot; Nearby &copy; OpenStreetMap contributors',
+        maxZoom: 19
+      }).addTo(storeLocatorMap);
+    });
+
+    storeLocatorState.pinLayer = L.layerGroup().addTo(storeLocatorMap);
+    storeLocatorState.userLayer = L.layerGroup().addTo(storeLocatorMap);
+
+    // Enable wheel zoom only after clicking into the map so page scrolling stays smooth
+    storeLocatorMap.on('focus', () => storeLocatorMap?.scrollWheelZoom.enable());
+    storeLocatorMap.on('blur', () => storeLocatorMap?.scrollWheelZoom.disable());
+  }
+
+  document.querySelectorAll('[data-map-filter]').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.mapFilter === storeLocatorState.filter);
+    chip.addEventListener('click', () => {
+      storeLocatorState.filter = chip.dataset.mapFilter;
+      document.querySelectorAll('[data-map-filter]').forEach(btn => btn.classList.toggle('active', btn === chip));
+      if (storeLocatorState.filter === 'Nearby' && !storeLocatorState.nearbyPlaces.length) {
+        renderLocatorView();
+        scanNearbyPlaces();
+        return;
+      }
+      renderLocatorView({ fitBounds: true });
+      const items = getVisibleLocatorItems();
+      setLocatorStatus(
+        storeLocatorState.filter === 'Nearby'
+          ? `Showing ${items.length} live nearby places via OpenStreetMap.`
+          : `Showing ${items.length} ${storeLocatorState.filter === 'All' ? 'Auckland supermarkets' : `${storeLocatorState.filter} stores`}.`
+      );
+    });
+  });
+
+  document.querySelector('#locator-gps-btn')?.addEventListener('click', locateUserOnMap);
+  document.querySelector('#locator-nearby-btn')?.addEventListener('click', scanNearbyPlaces);
+  document.querySelector('#locator-search-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.querySelector('#locator-search-input');
+    if (input) searchLocatorSuburb(input.value);
+  });
+  document.querySelector('#locator-list')?.addEventListener('click', event => {
+    if (event.target.closest('[data-directions-link]')) return;
+    const card = event.target.closest('[data-locator-item]');
+    if (card) selectLocatorItem(card.dataset.locatorItem, true);
+  });
+  document.querySelector('#locator-list')?.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.target.closest('[data-directions-link]')) return;
+    const card = event.target.closest('[data-locator-item]');
+    if (!card) return;
+    event.preventDefault();
+    selectLocatorItem(card.dataset.locatorItem, true);
+  });
+
+  renderLocatorView({ fitBounds: true });
+  setTimeout(() => storeLocatorMap?.invalidateSize(), 250);
+}
+
+function scrollToStoreLocator() {
+  const el = document.querySelector('#store-locator');
+  if (el) {
+    scrollToElement(el);
+    const gpsBtn = document.querySelector('#locator-gps-btn');
+    if (gpsBtn) {
+      gpsBtn.classList.remove('is-pulsing');
+      void gpsBtn.offsetWidth;
+      gpsBtn.classList.add('is-pulsing');
+      setTimeout(() => gpsBtn.classList.remove('is-pulsing'), 1800);
+    }
+    return;
+  }
+  window.addEventListener('hashchange', () => {
+    const nextEl = document.querySelector('#store-locator');
+    if (nextEl) requestAnimationFrame(() => scrollToElement(nextEl));
+  }, { once: true });
+  location.hash = 'store-locator';
+}
+
+function openModal({ title, description, fields, submit, footer = '', eyebrow = 'AUCKLAND LIFE' }) {
   document.body.classList.add('modal-open');
-  modalRoot.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><section class="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" type="button" aria-label="Close dialog">×</button><div class="section-kicker">${eyebrow}</div><h2 id="modal-title">${title}</h2><p>${description}</p><form class="modal-form">${fields}<button class="button button-orange" type="submit">${submit} <span>→</span></button></form></section></div>`;
+  modalRoot.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><section class="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" type="button" aria-label="Close dialog">×</button><div class="section-kicker">${eyebrow}</div><h2 id="modal-title">${title}</h2><p>${description}</p><form class="modal-form">${fields}<button class="button button-orange" type="submit">${submit} <span aria-hidden="true">→</span></button></form>${footer}</section></div>`;
   modalRoot.querySelector('.modal')?.focus({ preventScroll: true });
+}
+
+function contactModal() {
+  openModal({
+    eyebrow: 'MY AUCKLAND / CONTACT',
+    title: 'Contact us.',
+    description: 'Send us a note or question. This prototype does not send or store form details yet.',
+    fields: '<label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label><label>Message<textarea name="message" rows="4" required placeholder="What would you like to ask?"></textarea></label>',
+    submit: 'Send message',
+    footer: `<div class="modal-contact-footer">
+      <a class="modal-contact-email" href="mailto:wechetich@gmail.com"><span>Email:</span> wechetich@gmail.com</a>
+      <div class="modal-social-icons" role="group" aria-label="Social media icons">
+        <span class="modal-social-icon" role="img" aria-label="Facebook">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8h2.8l.4-3H15V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.7 0-4.5 1.6-4.5 4.6V10H8.5v3h2.7v8H15Z"/></svg>
+        </span>
+        <span class="modal-social-icon" role="img" aria-label="TikTok">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3c.3 2 1.5 3.4 4 3.8v3.1a8.2 8.2 0 0 1-4-1.6v7.1a6.2 6.2 0 1 1-6.2-6.2c.4 0 .8 0 1.2.1v3.2a3.1 3.1 0 1 0 1.9 2.9V3Z"/></svg>
+        </span>
+        <span class="modal-social-icon" role="img" aria-label="Instagram">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>
+        </span>
+      </div>
+    </div>`
+  });
 }
 
 function closeModal() {
@@ -580,8 +1146,12 @@ document.addEventListener('click', event => {
   }
   const action = target.dataset.action;
   if (action === 'sign-in') openModal({ title: 'Good to have you back.', description: 'Sign in to keep your saved baskets and helpful local guides together.', fields: '<label>Email address<input name="email" type="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" required placeholder="Your password"></label>', submit: 'Sign in' });
-  if (action === 'contact') openModal({ eyebrow: 'MY AUCKLAND / CONTACT', title: 'Say hello.', description: 'Send a note or question. This prototype does not send or store form details yet.', fields: '<label>Email address<input name="email" type="email" required placeholder="you@example.com"></label><label>Your message<textarea name="message" rows="4" required placeholder="What would you like to ask?"></textarea></label>', submit: 'Send message' });
-  if (action === 'nearby-groceries') findNearbyGroceries(target);
+  if (action === 'contact') contactModal();
+  if (action === 'scroll-to-locator') {
+    event.preventDefault();
+    scrollToStoreLocator();
+    return;
+  }
   if (action === 'about') {
     if (getPath() === 'home') scrollToElement(document.querySelector('#about'));
     else {
