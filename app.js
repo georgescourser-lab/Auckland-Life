@@ -192,7 +192,7 @@ function homePage() {
       <div class="search-wrap" id="discover">
         <form class="search-panel" id="global-search">
           <label class="search-field">${svgIcon('search')}<input name="query" type="search" placeholder="What do you need today?" aria-label="Search My Auckland"></label>
-          <div class="search-location"><span>⌖</span> Auckland, NZ</div>
+          <button class="search-location" type="button" data-action="nearby-groceries" title="Find nearby grocery stores" aria-label="Use GPS to find nearby grocery stores"><span aria-hidden="true">⌖</span><span class="search-location-label">Nearby groceries</span><span class="search-location-mobile-label" aria-hidden="true">GPS</span></button>
           <button class="button button-orange" type="submit">Find it <span aria-hidden="true">→</span></button>
         </form>
         <div class="search-hint"><span>POPULAR &nbsp; <strong>GROCERIES</strong> &nbsp; · &nbsp; <strong>A CLEANER</strong> &nbsp; · &nbsp; <strong>IRD NUMBER</strong></span></div>
@@ -407,6 +407,60 @@ function showToast(message) {
   showToast.timeout = setTimeout(() => toast.classList.remove('show'), 2800);
 }
 
+function findNearbyGroceries(button) {
+  if (!navigator.geolocation) {
+    showToast('Location services are not available in this browser.');
+    return;
+  }
+
+  const label = button.querySelector('.search-location-label');
+  const mobileLabel = button.querySelector('.search-location-mobile-label');
+  const resetButton = () => {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    button.setAttribute('aria-label', 'Use GPS to find nearby grocery stores');
+    if (label) label.textContent = 'Nearby groceries';
+    if (mobileLabel) mobileLabel.textContent = 'GPS';
+  };
+
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  button.setAttribute('aria-label', 'Getting your location');
+  if (label) label.textContent = 'Locating…';
+  if (mobileLabel) mobileLabel.textContent = '...';
+
+  navigator.geolocation.getCurrentPosition(position => {
+    const { latitude, longitude } = position.coords;
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+      resetButton();
+      showToast('Your location could not be read. Please try again.');
+      return;
+    }
+
+    const mapUrl = `https://www.google.com/maps/search/${encodeURIComponent('grocery stores')}/@${latitude},${longitude},15z`;
+    const mapLink = document.createElement('a');
+    mapLink.className = 'search-location location-ready';
+    mapLink.href = mapUrl;
+    mapLink.target = '_blank';
+    mapLink.rel = 'noopener noreferrer';
+    mapLink.title = 'Open nearby grocery stores in Google Maps';
+    mapLink.setAttribute('aria-label', 'Open nearby grocery stores in Google Maps');
+    mapLink.innerHTML = '<span aria-hidden="true">⌖</span><span class="search-location-label">Open map</span><span class="search-location-mobile-label" aria-hidden="true">Map</span>';
+    button.replaceWith(mapLink);
+    showToast('Location ready. Tap the location icon to see nearby groceries in Google Maps.');
+  }, error => {
+    resetButton();
+    const message = error.code === 1
+      ? 'Location permission was denied. Allow location access in your browser and try again.'
+      : error.code === 2
+        ? 'Your location is unavailable right now. Please try again.'
+        : error.code === 3
+          ? 'Finding your location timed out. Please try again.'
+          : 'Could not get your location. Please try again.';
+    showToast(message);
+  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+}
+
 function openModal({ title, description, fields, submit, eyebrow = 'AUCKLAND LIFE' }) {
   document.body.classList.add('modal-open');
   modalRoot.innerHTML = `<div class="modal-backdrop" data-modal-backdrop><section class="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" type="button" aria-label="Close dialog">×</button><div class="section-kicker">${eyebrow}</div><h2 id="modal-title">${title}</h2><p>${description}</p><form class="modal-form">${fields}<button class="button button-orange" type="submit">${submit} <span>→</span></button></form></section></div>`;
@@ -444,6 +498,7 @@ document.addEventListener('click', event => {
   const action = target.dataset.action;
   if (action === 'sign-in') openModal({ title: 'Good to have you back.', description: 'Sign in to keep your saved baskets and helpful local guides together.', fields: '<label>Email address<input name="email" type="email" required placeholder="you@example.com"></label><label>Password<input name="password" type="password" required placeholder="Your password"></label>', submit: 'Sign in' });
   if (action === 'contact') openModal({ eyebrow: 'MY AUCKLAND / CONTACT', title: 'Say hello.', description: 'Send a note or question. This prototype does not send or store form details yet.', fields: '<label>Email address<input name="email" type="email" required placeholder="you@example.com"></label><label>Your message<textarea name="message" rows="4" required placeholder="What would you like to ask?"></textarea></label>', submit: 'Send message' });
+  if (action === 'nearby-groceries') findNearbyGroceries(target);
   if (action === 'about') {
     if (getPath() === 'home') scrollToElement(document.querySelector('#about'));
     else {
